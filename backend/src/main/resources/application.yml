@@ -1,0 +1,20 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: warwind-backend
+  data:
+    mongodb:
+      uri: ${MONGODB_URI:mongodb://localhost:27017/warwind}
+
+security:
+  jwt:
+    secret: ${JWT_SECRET:warwind-local-development-secret-key-64-characters-minimum-2026}
+    expiration-minutes: ${JWT_EXPIRATION_MINUTES:720}
+
+warwind:
+  python:
+    command: ${WARWIND_PYTHON_COMMAND:python}
+    working-directory: ${WARWIND_AI_DIR:../warwind-ai}
+

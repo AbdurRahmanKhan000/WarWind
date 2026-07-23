@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WarWind</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <link rel="preconnect" href="https://unpkg.com">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="loading-screen" id="loadingScreen">
+    <div class="loader-ring"></div>
+    <div class="loader-title">WarWind</div>
+    <div class="loader-subtitle">Strategic intelligence systems online</div>
+  </div>
+
+  <div class="public-shell" id="publicShell">
+    <section class="welcome-page public-page active" id="openingPage" aria-labelledby="openingTitle">
+      <div class="warwind-logo" aria-hidden="true"><span>W</span></div>
+      <h1 id="openingTitle">WarWind</h1>
+      <p class="welcome-tagline">let us secure the world</p>
+      <button class="glow-button visit-button" id="visitBtn" type="button">
+        <i data-lucide="arrow-right"></i>
+        Visit
+      </button>
+    </section>
+
+    <section class="auth-page public-page" id="authPage" aria-labelledby="authTitle">
+      <button class="ghost-button back-home-button" id="backHomeBtn" type="button">
+        <i data-lucide="arrow-left"></i>
+        Back
+      </button>
+      <div class="auth-card">
+        <div class="auth-heading">
+          <div class="brand-mark large"><span>W</span></div>
+          <h1 id="authTitle">AI Powered Strategic Intelligence and Cyber Defense Platform</h1>
+        </div>
+        <div class="auth-tabs" role="tablist" aria-label="Account action">
+          <button class="auth-tab active" id="loginTab" type="button" data-auth-mode="login" role="tab" aria-selected="true">Login</button>
+          <button class="auth-tab" id="signupTab" type="button" data-auth-mode="register" role="tab" aria-selected="false">Sign Up</button>
+        </div>
+        <form id="loginForm" class="auth-form">
+          <input type="text" id="displayName" value="Strategic Commander" autocomplete="name" aria-label="Your name" placeholder="Your name">
+          <input type="email" id="email" value="strategist@warwind.local" autocomplete="email" aria-label="Email" placeholder="Email">
+          <input type="password" id="password" value="WarWind@2026" autocomplete="current-password" aria-label="Password" placeholder="Password">
+          <button type="submit" id="authSubmit" class="glow-button">
+            <i data-lucide="log-in"></i>
+            Login
+          </button>
+        </form>
+        <p class="auth-note">Default local account: strategist@warwind.local / WarWind@2026</p>
+      </div>
+    </section>
+  </div>
+
+  <div class="app-shell hidden" id="appShell" aria-hidden="true">
+    <aside class="side-nav">
+      <div class="brand-block">
+        <div class="brand-mark"><span>W</span></div>
+        <strong>WarWind</strong>
+      </div>
+      <nav aria-label="WarWind pages">
+        <button class="nav-link active" type="button" data-page="dashboard" data-icon="layout-dashboard">Main</button>
+        <button class="nav-link" type="button" data-page="guidance" data-icon="book-open">Guidance</button>
+        <button class="nav-link" type="button" data-page="threads" data-icon="list-filter">Threat Threads</button>
+        <button class="nav-link" type="button" data-page="hotspots" data-icon="map">Hotspots</button>
+        <button class="nav-link" type="button" data-page="ai" data-icon="brain-circuit">AI Models</button>
+        <button class="nav-link" type="button" data-page="simulations" data-icon="activity">Simulations</button>
+        <button class="nav-link" type="button" data-page="mongo" data-icon="database">MongoDB</button>
+      </nav>
+      <div class="operator-panel">
+        <span class="status-dot"></span>
+        <div>
+          <strong id="operatorName">Analyst</strong>
+          <small id="operatorStatus">Secure session active</small>
+        </div>
+      </div>
+      <button class="ghost-button logout-button" id="logoutBtn" type="button">
+        <i data-lucide="log-out"></i>
+        Logout
+      </button>
+    </aside>
+
+    <main class="command-main">
+      <header class="topbar">
+        <section>
+          <p class="eyebrow">WarWind</p>
+          <h1 id="pageTitle">Command Overview</h1>
+          <p id="pageSubtitle">Live strategic intelligence across military, cyber, and economic domains.</p>
+        </section>
+        <div class="top-actions">
+          <button class="glow-button compact" id="briefingBtn" type="button">
+            <i data-lucide="volume-2"></i>
+            Start Sound
+          </button>
+          <button class="ghost-button compact" id="stopSoundBtn" type="button">
+            <i data-lucide="volume-x"></i>
+            Stop Sound
+          </button>
+          <button class="glow-button" id="refreshBtn" type="button">
+            <i data-lucide="refresh-cw"></i>
+            Refresh Intel
+          </button>
+          <button class="profile-button" id="settingsBtn" type="button" title="Account settings" aria-label="Account settings">
+            <span class="top-profile-avatar" id="topProfileAvatar" aria-hidden="true"></span>
+          </button>
+        </div>
+      </header>
+
+      <section class="app-page active" id="page-dashboard" data-page="dashboard">
+        <div class="kpi-grid">
+          <button class="metric-card accent-cyan" data-filter="ALL" type="button">
+            <span>Global Threat Index</span>
+            <strong id="globalThreat">--</strong>
+            <small id="readiness">Awaiting signal</small>
+          </button>
+          <button class="metric-card accent-red" data-filter="MILITARY" type="button">
+            <span>Military Intel</span>
+            <strong id="militaryCount">--</strong>
+            <small>force posture records</small>
+          </button>
+          <button class="metric-card accent-amber" data-filter="CYBER" type="button">
+            <span>Cyber Defense</span>
+            <strong id="cyberCount">--</strong>
+            <small>attack and IOC records</small>
+          </button>
+          <button class="metric-card accent-green" data-filter="ECONOMIC" type="button">
+            <span>Economic Signals</span>
+            <strong id="economicCount">--</strong>
+            <small>market instability records</small>
+          </button>
+        </div>
+
+        <div class="dashboard-grid">
+          <article class="panel">
+            <div class="panel-head">
+              <div>
+                <p class="eyebrow">Operational Timeline</p>
+                <h2>Signal Velocity</h2>
+              </div>
+              <button class="ghost-button" id="seedBtn" type="button">Seed Demo</button>
+            </div>
+            <div class="chart-frame chart-frame--timeline">
+              <canvas id="timelineChart"></canvas>
+            </div>
+          </article>
+
+          <article class="panel alert-panel">
+            <div class="panel-head">
+              <div>
+                <p class="eyebrow">Priority Alerts</p>
+                <h2>Command Feed</h2>
+              </div>
+              <span class="pulse-chip">Active</span>
+            </div>
+            <div id="alertFeed" class="alert-feed"></div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-head">
+              <div>
+                <p class="eyebrow">Threat Distribution</p>
+                <h2>Domain Load</h2>
+              </div>
+            </div>
+            <div class="chart-frame chart-frame--donut">
+              <canvas id="domainChart"></canvas>
+            </div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-head">
+              <div>
+                <p class="eyebrow">Severity Graph</p>
+                <h2>Live Threat Levels</h2>
+              </div>
+            </div>
+            <div class="chart-frame">
+              <canvas id="severityChart"></canvas>
+            </div>
+          </article>
+
+        </div>
+      </section>
+
+      <section class="app-page" id="page-guidance" data-page="guidance">
+        <article class="panel guidance-panel">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">WarWind</p>
+              <h2>Guidance</h2>
+            </div>
+            <button class="glow-button compact" id="downloadGuidanceBtn" type="button">
+              <i data-lucide="file-down"></i>
+              Download PDF
+            </button>
+          </div>
+          <div class="guidance-grid">
+            <article>
+              <h3>1. Start The System</h3>
+              <p>Use <code>F:\WarWind\scripts\start-warwind.ps1</code> or start the Spring Boot backend and open the frontend in a browser.</p>
+            </article>
+            <article>
+              <h3>2. Login Or Sign Up</h3>
+              <p>Use the default local account or create a new analyst account. The main pages unlock after authentication.</p>
+            </article>
+            <article>
+              <h3>3. Read Threat Threads</h3>
+              <p>Open Threat Threads to filter military, cyber, and economic records by domain and severity, then inspect details.</p>
+            </article>
+            <article>
+              <h3>4. Use Hotspots</h3>
+              <p>Use map style, domain, and region controls to focus on strategic locations without changing the other pages.</p>
+            </article>
+            <article>
+              <h3>5. Run AI And Simulations</h3>
+              <p>Use AI Models for quick risk scoring. Use Simulations to seed local demo data or launch synthetic generation.</p>
+            </article>
+            <article>
+              <h3>6. Inspect MongoDB</h3>
+              <p>Open MongoDB telemetry for collection counts, then inspect <code>mongodb://localhost:27017</code> in Compass when needed.</p>
+            </article>
+          </div>
+        </article>
+      </section>
+
+      <section class="app-page" id="page-threads" data-page="threads">
+        <article class="panel threat-panel">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">WarWind</p>
+              <h2 id="threatPanelTitle">All Threats</h2>
+            </div>
+            <div class="panel-actions">
+              <select id="severityFilter" aria-label="Severity filter">
+                <option value="ALL">All severities</option>
+                <option value="CRITICAL">Critical</option>
+                <option value="HIGH">High</option>
+                <option value="MEDIUM">Medium</option>
+                <option value="LOW">Low</option>
+              </select>
+              <button class="ghost-button" id="showAllThreatsBtn" type="button">Show All</button>
+            </div>
+          </div>
+          <div class="severity-strip" id="severityStrip"></div>
+          <div class="threat-list" id="threatList"></div>
+        </article>
+      </section>
+
+      <section class="app-page" id="page-hotspots" data-page="hotspots">
+        <article class="panel map-panel">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">WarWind</p>
+              <h2>Strategic Hotspots</h2>
+            </div>
+            <div class="map-controls">
+              <select id="mapStyle" aria-label="Map style">
+                <option value="intelligence">Intelligence Dark</option>
+                <option value="satellite">Satellite</option>
+                <option value="hybrid">Hybrid</option>
+                <option value="terrain">Terrain</option>
+                <option value="navigation">Navigation</option>
+                <option value="ocean">Ocean</option>
+                <option value="light">Light Gray</option>
+              </select>
+              <select id="mapDomain" aria-label="Map domain">
+                <option value="ALL">All domains</option>
+                <option value="MILITARY">Military</option>
+                <option value="CYBER">Cyber</option>
+                <option value="ECONOMIC">Economic</option>
+              </select>
+              <select id="mapRegion" aria-label="Map region">
+                <option value="ALL">All regions</option>
+              </select>
+            </div>
+          </div>
+          <div class="map-stage">
+            <div id="warMap"></div>
+            <div class="map-mode-pills" aria-label="Map modes">
+              <button type="button" data-map-style="intelligence" class="active">Intel</button>
+              <button type="button" data-map-style="satellite">Sat</button>
+              <button type="button" data-map-style="hybrid">Hybrid</button>
+              <button type="button" data-map-style="terrain">Terrain</button>
+              <button type="button" data-map-style="navigation">Nav</button>
+              <button type="button" data-map-style="ocean">Ocean</button>
+              <button type="button" data-map-style="light">Light</button>
+            </div>
+            <div class="map-legend" aria-label="Threat domain legend">
+              <span><b class="legend-dot domain-military"></b>Military</span>
+              <span><b class="legend-dot domain-cyber"></b>Cyber</span>
+              <span><b class="legend-dot domain-economic"></b>Economic</span>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section class="app-page" id="page-ai" data-page="ai">
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">WarWind</p>
+              <h2>Strategic Risk Prediction</h2>
+            </div>
+            <button class="glow-button compact" id="predictBtn" type="button">
+              <i data-lucide="sparkles"></i>
+              Predict
+            </button>
+          </div>
+          <div class="control-grid">
+            <label>Domain
+              <select id="aiDomain">
+                <option>CYBER</option>
+                <option>MILITARY</option>
+                <option>ECONOMIC</option>
+                <option>MULTI_DOMAIN</option>
+              </select>
+            </label>
+            <label>Severity
+              <input id="severityInput" type="range" min="0" max="100" value="78">
+            </label>
+            <label>Confidence
+              <input id="confidenceInput" type="range" min="0.1" max="0.99" step="0.01" value="0.86">
+            </label>
+            <label>Velocity
+              <input id="velocityInput" type="range" min="0" max="100" value="54">
+            </label>
+          </div>
+          <div class="prediction-output" id="predictionOutput">
+            Awaiting AI inference.
+          </div>
+        </article>
+      </section>
+
+      <section class="app-page" id="page-simulations" data-page="simulations">
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">WarWind</p>
+              <h2>Simulation Control</h2>
+            </div>
+          </div>
+          <div class="button-row">
+            <button class="glow-button" id="simBtn" type="button">
+              <i data-lucide="radio-tower"></i>
+              Run Local Simulation
+            </button>
+            <button class="danger-button" id="bulkGenerateBtn" type="button">
+              <i data-lucide="database-zap"></i>
+              Generate 19K Dataset
+            </button>
+          </div>
+          <div class="terminal-log" id="simulationLog">
+            <p>SIM-LINK: idle</p>
+            <p>PY-ENGINE: ready for local activation</p>
+          </div>
+        </article>
+      </section>
+
+      <section class="app-page" id="page-mongo" data-page="mongo">
+        <article class="panel mongo-panel">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">WarWind</p>
+              <h2>Collection Telemetry</h2>
+            </div>
+            <button class="ghost-button" id="mongoBtn" type="button">Inspect</button>
+          </div>
+          <div class="mongo-grid" id="mongoGrid"></div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <dialog class="settings-dialog" id="settingsDialog">
+    <div class="dialog-head">
+      <div>
+        <p class="eyebrow">WarWind</p>
+        <h2 id="settingsTitle">Settings</h2>
+      </div>
+      <button class="icon-button" id="closeSettingsBtn" aria-label="Close settings" type="button"><i data-lucide="x"></i></button>
+    </div>
+    <div class="settings-grid">
+      <section class="settings-section">
+        <h3 id="themeTitle">Theme</h3>
+        <select id="themeSelect" aria-label="Theme">
+          <option value="blue">Blue</option>
+          <option value="black">Black</option>
+          <option value="bright">Bright</option>
+        </select>
+      </section>
+      <section class="settings-section">
+        <h3 id="languageTitle">Language</h3>
+        <select id="languageSelect" aria-label="Language">
+          <option value="en">English</option>
+          <option value="ur">Urdu</option>
+        </select>
+      </section>
+      <section class="settings-section account-settings">
+        <h3 id="accountTitle">Account</h3>
+        <div class="profile-row">
+          <div class="profile-picture" id="profileImagePreview">W</div>
+          <div>
+            <strong id="settingsUserName">Analyst</strong>
+            <small id="settingsUserEmail">Not connected</small>
+          </div>
+        </div>
+        <input class="auth-hidden" type="file" id="profileImageInput" accept="image/*">
+        <div class="button-row">
+          <button class="ghost-button compact" id="profileImageBtn" type="button">
+            <i data-lucide="image-plus"></i>
+            Add Picture
+          </button>
+          <button class="glow-button compact" id="modifyDataBtn" type="button">
+            <i data-lucide="database-zap"></i>
+            Modify Data
+          </button>
+        </div>
+      </section>
+    </div>
+  </dialog>
+
+  <dialog class="threat-dialog" id="threatDialog">
+    <div class="dialog-head">
+      <div>
+        <p class="eyebrow" id="dialogDomain">Threat Detail</p>
+        <h2 id="dialogTitle">Threat</h2>
+      </div>
+      <button class="icon-button" id="closeDialogBtn" aria-label="Close threat detail" type="button"><i data-lucide="x"></i></button>
+    </div>
+    <div id="dialogBody" class="dialog-body"></div>
+  </dialog>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="js/api.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

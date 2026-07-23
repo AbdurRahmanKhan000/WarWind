@@ -1,0 +1,15 @@
+services:
+  mongodb:
+    image: mongo:7
+    container_name: warwind-mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - warwind_mongo_data:/data/db
+    environment:
+      MONGO_INITDB_DATABASE: warwind
+
+volumes:
+  warwind_mongo_data:
+
