@@ -412,8 +412,16 @@ code {
 .nav-link:hover,
 .nav-link.active {
   color: #ffffff;
-  border-color: rgba(83, 226, 255, 0.38);
-  background: rgba(83, 226, 255, 0.12);
+  border-color: rgba(83, 226, 255, 0.36);
+  background: rgba(83, 226, 255, 0.13);
+}
+
+.nav-link.active {
+  box-shadow: inset 3px 0 0 var(--cyan);
+}
+
+body.urdu-mode .nav-link.active {
+  box-shadow: inset -3px 0 0 var(--cyan);
 }
 
 .operator-panel {
@@ -459,22 +467,27 @@ code {
 
 .topbar {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 22px;
-  margin-bottom: 18px;
+  gap: 20px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 22px;
 }
 
 .topbar h1 {
   margin: 0;
-  font-size: clamp(2rem, 5vw, 4.1rem);
-  line-height: 0.96;
+  font-size: clamp(1.6rem, 3.2vw, 2.4rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
 }
 
 #pageSubtitle {
-  margin: 10px 0 0;
-  max-width: 700px;
-  line-height: 1.6;
+  margin: 6px 0 0;
+  max-width: 660px;
+  font-size: 0.94rem;
+  line-height: 1.5;
 }
 
 .eyebrow {
@@ -573,11 +586,15 @@ h2 {
 }
 
 .top-profile-avatar {
-  display: block;
+  display: grid;
+  place-items: center;
   width: 38px;
   height: 38px;
   border: 1px solid rgba(244, 251, 255, 0.42);
   border-radius: 50%;
+  color: var(--cyan);
+  font-weight: 800;
+  font-size: 0.95rem;
   background:
     radial-gradient(circle at 50% 50%, rgba(244, 251, 255, 0.1), transparent 52%),
     rgba(5, 24, 41, 0.72);
@@ -600,11 +617,30 @@ h2 {
 .auth-form input,
 .control-grid input,
 .control-grid select,
-.panel-actions select,
-.map-controls select,
 .settings-section select {
   min-height: 42px;
   width: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  color: var(--text);
+  background: rgba(5, 24, 41, 0.66);
+  padding: 0 12px;
+  outline: none;
+}
+
+.panel-actions,
+.map-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.panel-actions select,
+.map-controls select {
+  min-height: 40px;
+  width: auto;
+  min-width: 145px;
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 8px;
   color: var(--text);
@@ -710,11 +746,6 @@ h2 {
   min-height: 300px;
   max-width: 520px;
   margin: 0 auto;
-}
-
-.chart-frame--analysis {
-  height: clamp(360px, 42vh, 500px);
-  min-height: 360px;
 }
 
 .chart-frame canvas {
@@ -838,20 +869,6 @@ h2 {
   border-color: rgba(83, 226, 255, 0.22) !important;
 }
 
-.leaflet-control-zoom {
-  overflow: hidden;
-  border: 1px solid rgba(83, 226, 255, 0.28) !important;
-  border-radius: 8px !important;
-  box-shadow: 0 14px 34px rgba(1, 10, 20, 0.36);
-}
-
-.leaflet-control-zoom a {
-  width: 36px !important;
-  height: 36px !important;
-  line-height: 34px !important;
-  font-weight: 800;
-}
-
 .map-mode-pills {
   position: absolute;
   left: 22px;
@@ -939,13 +956,10 @@ h2 {
   display: block;
   width: var(--marker-size);
   height: var(--marker-size);
-  border: 2px solid rgba(255, 255, 255, 0.92);
+  border: 2px solid rgba(255, 255, 255, 0.86);
   border-radius: 50%;
-  background:
-    radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.76), transparent 0 19%, transparent 32%),
-    var(--marker-color);
+  background: var(--marker-color);
   box-shadow:
-    inset 0 0 10px rgba(255, 255, 255, 0.16),
     0 0 0 6px color-mix(in srgb, var(--marker-color) 22%, transparent),
     0 0 24px var(--marker-color),
     0 10px 24px rgba(1, 10, 20, 0.44);
@@ -990,15 +1004,6 @@ h2 {
 
 .warwind-popup .leaflet-popup-tip {
   background: rgba(4, 18, 31, 0.96);
-}
-
-.warwind-tooltip {
-  border: 1px solid rgba(83, 226, 255, 0.34);
-  border-radius: 8px;
-  color: #f4fbff;
-  background: rgba(4, 18, 31, 0.9);
-  box-shadow: 0 12px 28px rgba(1, 10, 20, 0.34);
-  font-weight: 800;
 }
 
 .alert-feed {
@@ -1454,12 +1459,166 @@ h2 {
     min-height: 320px;
   }
 
-  .chart-frame--analysis {
-    height: 390px;
-    min-height: 390px;
-  }
-
   #warMap {
     min-height: 100%;
   }
+}
+
+
+/* --- WarWind Enhanced Controls & Status Pills --- */
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.status-pill-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--amber);
+}
+
+.status-pill.is-live .status-pill-dot {
+  background: var(--green);
+  box-shadow: 0 0 10px var(--green);
+}
+
+.status-pill.is-demo .status-pill-dot {
+  background: var(--red);
+  box-shadow: 0 0 10px var(--red);
+}
+
+.search-input {
+  min-width: 210px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(9, 30, 48, 0.56);
+  color: var(--text);
+}
+
+body[data-theme="bright"] .search-input {
+  background: rgba(255, 255, 255, 0.86);
+}
+
+.pagination-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.pagination-bar span {
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.range-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.range-label strong {
+  color: var(--cyan);
+  font-size: 0.92rem;
+}
+
+.mongo-chip {
+  text-align: left;
+  width: 100%;
+  transition: border-color 160ms ease, transform 160ms ease;
+}
+
+.mongo-chip:hover {
+  border-color: var(--cyan);
+  transform: translateY(-2px);
+}
+
+.mongo-chip small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+.mongo-sample-panel {
+  margin-top: 18px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(4, 16, 30, 0.72);
+}
+
+body[data-theme="bright"] .mongo-sample-panel {
+  background: rgba(235, 246, 255, 0.9);
+}
+
+.mongo-sample-pre {
+  margin: 12px 0 0;
+  max-height: 320px;
+  overflow: auto;
+  padding: 12px;
+  border-radius: 8px;
+  background: rgba(2, 10, 20, 0.78);
+  color: #cfe9ff;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.auth-form textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(9, 30, 48, 0.56);
+  color: var(--text);
+  font: inherit;
+  resize: vertical;
+}
+
+body[data-theme="bright"] .auth-form textarea {
+  background: rgba(255, 255, 255, 0.86);
+}
+
+/* --- Final Visual Polish --- */
+.panel,
+.metric-card,
+.threat-card,
+.threat-dialog,
+.settings-dialog,
+.auth-card {
+  border-radius: 12px;
+}
+
+.metric-card strong {
+  font-variant-numeric: tabular-nums;
+}
+
+dialog::backdrop {
+  background: rgba(2, 10, 20, 0.72);
+  backdrop-filter: blur(6px);
+}
+
+.panel-actions select:focus,
+.map-controls select:focus,
+.search-input:focus,
+.auth-form input:focus,
+.auth-form textarea:focus {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 2px rgba(83, 226, 255, 0.18);
 }

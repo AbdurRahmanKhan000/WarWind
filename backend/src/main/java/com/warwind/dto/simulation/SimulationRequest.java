@@ -6,7 +6,8 @@ import jakarta.validation.constraints.NotBlank;
 
 public record SimulationRequest(
         @NotBlank String mode,
-        @Min(1) @Max(50000) int batchSize,
+        @Min(1) @Max(1000) int batchSize,
         boolean storeInMongo
 ) {
 }
+

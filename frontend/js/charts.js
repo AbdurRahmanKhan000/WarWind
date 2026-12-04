@@ -2,8 +2,6 @@ const WarWindCharts = (() => {
   let timelineChart;
   let domainChart;
   let severityChart;
-  let multiFrontChart;
-  let heavyThreatChart;
 
   const domainColors = {
     military: "#ff3158",
@@ -292,139 +290,12 @@ const WarWindCharts = (() => {
     ctx.restore();
   }
 
-  function drawWrappedText(ctx, lines, x, y, maxLines = 3) {
-    lines.slice(0, maxLines).forEach((line, index) => {
-      ctx.fillText(line, x, y + index * 13);
-    });
-  }
-
-  function drawHorizontalGrouped(canvas, rows, settings) {
-    const { ctx, width, height } = prepareCanvas(canvas);
-    const datasets = [
-      { label: "Military", key: "MILITARY", color: domainColors.military },
-      { label: "Cyber", key: "CYBER", color: domainColors.cyber },
-      { label: "Economic", key: "ECONOMIC", color: domainColors.economic }
-    ];
-    if (!rows.some((row) => datasets.some((dataset) => safeNumber(row[dataset.key]) > 0))) {
-      drawEmpty(ctx, width, height, settings.emptyMessage);
-      return;
-    }
-    const labelWidth = Math.min(170, Math.max(132, width * 0.34));
-    const area = { left: labelWidth, right: width - 34, top: 52, bottom: height - 42 };
-    area.width = area.right - area.left;
-    area.height = area.bottom - area.top;
-    const maxValue = settings.maxValue;
-    drawLegend(ctx, datasets, area.left, 20);
-    drawGrid(ctx, area, maxValue, false);
-    const rowSlot = area.height / rows.length;
-    const barHeight = Math.max(5, Math.min(13, rowSlot / 5));
-    ctx.save();
-    rows.forEach((row, rowIndex) => {
-      const yCenter = area.top + rowSlot * rowIndex + rowSlot / 2;
-      ctx.fillStyle = chartMutedColor();
-      ctx.font = "700 11px Inter, sans-serif";
-      ctx.textAlign = "right";
-      ctx.textBaseline = "middle";
-      drawWrappedText(ctx, wrapLabel(settings.label(row), 20), area.left - 12, yCenter - 12);
-      datasets.forEach((dataset, datasetIndex) => {
-        const value = safeNumber(row[dataset.key]);
-        const barWidth = (area.width * value) / maxValue;
-        const y = yCenter + (datasetIndex - 1) * (barHeight + 4) - barHeight / 2;
-        ctx.fillStyle = dataset.color;
-        ctx.fillRect(area.left, y, Math.max(value > 0 ? 2 : 0, barWidth), barHeight);
-        if (value > 0) {
-          ctx.fillStyle = chartTextColor();
-          ctx.font = "800 10px Inter, sans-serif";
-          ctx.textAlign = "left";
-          ctx.fillText(formatNumber(value), area.left + barWidth + 6, y + barHeight / 2);
-        }
-      });
-    });
-    ctx.restore();
-  }
-
-  function drawHorizontalStacked(canvas, rows, settings) {
-    const { ctx, width, height } = prepareCanvas(canvas);
-    const datasets = [
-      { label: "Military", key: "MILITARY", color: domainColors.military },
-      { label: "Cyber", key: "CYBER", color: domainColors.cyber },
-      { label: "Economic", key: "ECONOMIC", color: domainColors.economic }
-    ];
-    if (!rows.some((row) => safeNumber(row.total) > 0)) {
-      drawEmpty(ctx, width, height, settings.emptyMessage);
-      return;
-    }
-    const labelWidth = Math.min(170, Math.max(132, width * 0.34));
-    const area = { left: labelWidth, right: width - 34, top: 52, bottom: height - 42 };
-    area.width = area.right - area.left;
-    area.height = area.bottom - area.top;
-    const maxValue = settings.maxValue;
-    drawLegend(ctx, datasets, area.left, 20);
-    drawGrid(ctx, area, maxValue, false);
-    const rowSlot = area.height / rows.length;
-    const barHeight = Math.max(12, Math.min(28, rowSlot * 0.52));
-    ctx.save();
-    rows.forEach((row, rowIndex) => {
-      const y = area.top + rowSlot * rowIndex + (rowSlot - barHeight) / 2;
-      let x = area.left;
-      ctx.fillStyle = chartMutedColor();
-      ctx.font = "700 11px Inter, sans-serif";
-      ctx.textAlign = "right";
-      ctx.textBaseline = "middle";
-      drawWrappedText(ctx, wrapLabel(settings.label(row), 20), area.left - 12, y + barHeight / 2 - 12);
-      datasets.forEach((dataset) => {
-        const value = safeNumber(row[dataset.key]);
-        const widthForValue = (area.width * value) / maxValue;
-        if (value > 0) {
-          ctx.fillStyle = dataset.color;
-          ctx.fillRect(x, y, Math.max(2, widthForValue), barHeight);
-        }
-        x += widthForValue;
-      });
-      ctx.fillStyle = chartTextColor();
-      ctx.font = "800 11px Inter, sans-serif";
-      ctx.textAlign = "left";
-      ctx.fillText(formatNumber(row.total), x + 7, y + barHeight / 2);
-    });
-    ctx.restore();
-  }
-
   function safeNumber(value) {
     return Number.isFinite(Number(value)) ? Number(value) : 0;
   }
 
   function formatNumber(value) {
     return safeNumber(value).toLocaleString();
-  }
-
-  function maxDomainValue(rows) {
-    return Math.max(
-      1,
-      ...rows.map((row) => Math.max(safeNumber(row.MILITARY), safeNumber(row.CYBER), safeNumber(row.ECONOMIC)))
-    );
-  }
-
-  function maxTotalValue(rows) {
-    return Math.max(1, ...rows.map((row) => safeNumber(row.total)));
-  }
-
-  function wrapLabel(text, maxLength = 18) {
-    const words = String(text || "").split(/\s+/).filter(Boolean);
-    const lines = [];
-    let line = "";
-    words.forEach((word) => {
-      const nextLine = `${line} ${word}`.trim();
-      if (nextLine.length > maxLength && line) {
-        lines.push(line);
-        line = word;
-      } else {
-        line = nextLine;
-      }
-    });
-    if (line) {
-      lines.push(line);
-    }
-    return lines.slice(0, 3);
   }
 
   function renderTimeline(points = []) {
@@ -453,11 +324,8 @@ const WarWindCharts = (() => {
       plugins: chartDataPlugin(),
       options: chartOptions({
         emptyMessage: "No timeline data yet",
-        yTitle: "Threat records",
-        xTitle: "Timeline bucket",
-        interactionMode: "nearest",
-        interactionAxis: "xy",
-        interactionIntersect: false
+        yTitle: "Signals",
+        xTitle: "Time"
       })
     });
   }
@@ -541,107 +409,6 @@ const WarWindCharts = (() => {
     });
   }
 
-  function renderMultiFront(rows = []) {
-    const canvas = document.getElementById("multiFrontChart");
-    if (!canvas) {
-      return;
-    }
-    const visibleRows = rows.length
-      ? rows
-        .slice()
-        .sort((a, b) => safeNumber(b.fronts) - safeNumber(a.fronts) || safeNumber(b.total) - safeNumber(a.total))
-        .slice(0, 10)
-      : [{
-        country: "No multi-front country",
-        fronts: 0,
-        MILITARY: 0,
-        CYBER: 0,
-        ECONOMIC: 0
-      }];
-    if (!hasChart()) {
-      drawHorizontalGrouped(canvas, visibleRows, {
-        emptyMessage: "No multi-front pressure yet",
-        label: (row) => `${row.country} (${row.fronts || 0} fronts)`,
-        maxValue: maxDomainValue(visibleRows) + 1
-      });
-      return;
-    }
-    if (multiFrontChart) {
-      multiFrontChart.destroy();
-    }
-    multiFrontChart = new Chart(canvas.getContext("2d"), {
-      type: "bar",
-      data: {
-        labels: visibleRows.map((row) => wrapLabel(`${row.country} (${row.fronts || 0} fronts)`, 24)),
-        datasets: [
-          barDataset("Military", visibleRows.map((row) => row.MILITARY), domainColors.military),
-          barDataset("Cyber", visibleRows.map((row) => row.CYBER), domainColors.cyber),
-          barDataset("Economic", visibleRows.map((row) => row.ECONOMIC), domainColors.economic)
-        ]
-      },
-      plugins: chartDataPlugin(),
-      options: chartOptions({
-        indexAxis: "y",
-        countryAxis: true,
-        emptyMessage: "No multi-front pressure yet",
-        xTitle: "Threats by domain",
-        yTitle: "Countries",
-        suggestedMax: maxDomainValue(visibleRows) + 1
-      })
-    });
-  }
-
-  function renderHeavyThreatCountries(rows = []) {
-    const canvas = document.getElementById("heavyThreatChart");
-    if (!canvas) {
-      return;
-    }
-    const visibleRows = rows.length
-      ? rows
-        .slice()
-        .sort((a, b) => safeNumber(b.total) - safeNumber(a.total) || safeNumber(b.averageRisk) - safeNumber(a.averageRisk))
-        .slice(0, 10)
-      : [{
-        country: "No country above 5",
-        MILITARY: 0,
-        CYBER: 0,
-        ECONOMIC: 0,
-        total: 0
-      }];
-    if (!hasChart()) {
-      drawHorizontalStacked(canvas, visibleRows, {
-        emptyMessage: "No country has more than 5 threats",
-        label: (row) => `${row.country} (${row.total || 0} total)`,
-        maxValue: maxTotalValue(visibleRows) + 1
-      });
-      return;
-    }
-    if (heavyThreatChart) {
-      heavyThreatChart.destroy();
-    }
-    heavyThreatChart = new Chart(canvas.getContext("2d"), {
-      type: "bar",
-      data: {
-        labels: visibleRows.map((row) => wrapLabel(`${row.country} (${row.total || 0} total)`, 24)),
-        datasets: [
-          stackDataset("Military", visibleRows.map((row) => row.MILITARY), domainColors.military),
-          stackDataset("Cyber", visibleRows.map((row) => row.CYBER), domainColors.cyber),
-          stackDataset("Economic", visibleRows.map((row) => row.ECONOMIC), domainColors.economic)
-        ]
-      },
-      plugins: chartDataPlugin(),
-      options: chartOptions({
-        indexAxis: "y",
-        stacked: true,
-        countryAxis: true,
-        emptyMessage: "No country has more than 5 threats",
-        xTitle: "Total threats",
-        yTitle: "Countries",
-        suggestedMax: maxTotalValue(visibleRows) + 1
-      })
-    });
-  }
-
   function lineDataset(label, data, color, ctx) {
     return {
       label,
@@ -653,34 +420,9 @@ const WarWindCharts = (() => {
       pointBorderWidth: 2,
       pointRadius: 4,
       pointHoverRadius: 7,
-      pointHitRadius: 12,
       borderWidth: 3,
-      tension: 0.24,
-      cubicInterpolationMode: "monotone",
-      fill: false
-    };
-  }
-
-  function barDataset(label, data, color) {
-    return {
-      label,
-      data: data.map(safeNumber),
-      backgroundColor: color,
-      borderColor: "rgba(255,255,255,0.16)",
-      borderWidth: 1,
-      borderRadius: 6,
-      barPercentage: 0.72,
-      categoryPercentage: 0.68,
-      maxBarThickness: 26,
-      minBarLength: 2
-    };
-  }
-
-  function stackDataset(label, data, color) {
-    return {
-      ...barDataset(label, data, color),
-      categoryPercentage: 0.74,
-      maxBarThickness: 30
+      tension: 0.32,
+      fill: true
     };
   }
 
@@ -782,9 +524,8 @@ const WarWindCharts = (() => {
       resizeDelay: 80,
       indexAxis: settings.indexAxis || "x",
       interaction: {
-        intersect: settings.interactionIntersect ?? false,
-        mode: settings.interactionMode || (isHorizontal ? "nearest" : "index"),
-        axis: settings.interactionAxis
+        intersect: false,
+        mode: isHorizontal ? "nearest" : "index"
       },
       layout: {
         padding: {
@@ -828,5 +569,5 @@ const WarWindCharts = (() => {
     };
   }
 
-  return { renderTimeline, renderDomain, renderSeverity, renderMultiFront, renderHeavyThreatCountries };
+  return { renderTimeline, renderDomain, renderSeverity };
 })();

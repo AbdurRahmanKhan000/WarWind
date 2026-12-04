@@ -91,6 +91,10 @@
           <p id="pageSubtitle">Live strategic intelligence across military, cyber, and economic domains.</p>
         </section>
         <div class="top-actions">
+          <button class="status-pill" id="connectionBadge" type="button" title="Click to retry live backend connection">
+            <span class="status-pill-dot"></span>
+            <span id="connectionLabel">Connecting</span>
+          </button>
           <button class="glow-button compact" id="briefingBtn" type="button">
             <i data-lucide="volume-2"></i>
             Start Sound
@@ -234,6 +238,13 @@
               <h2 id="threatPanelTitle">All Threats</h2>
             </div>
             <div class="panel-actions">
+              <input type="search" id="threatSearchInput" class="search-input" placeholder="Search code, country, region..." aria-label="Search threats">
+              <select id="domainFilter" aria-label="Domain filter">
+                <option value="ALL">All domains</option>
+                <option value="MILITARY">Military</option>
+                <option value="CYBER">Cyber</option>
+                <option value="ECONOMIC">Economic</option>
+              </select>
               <select id="severityFilter" aria-label="Severity filter">
                 <option value="ALL">All severities</option>
                 <option value="CRITICAL">Critical</option>
@@ -241,11 +252,20 @@
                 <option value="MEDIUM">Medium</option>
                 <option value="LOW">Low</option>
               </select>
-              <button class="ghost-button" id="showAllThreatsBtn" type="button">Show All</button>
+              <button class="glow-button compact" id="newThreatBtn" type="button">
+                <i data-lucide="plus"></i>
+                New Threat
+              </button>
+              <button class="ghost-button" id="showAllThreatsBtn" type="button">Reset</button>
             </div>
           </div>
           <div class="severity-strip" id="severityStrip"></div>
           <div class="threat-list" id="threatList"></div>
+          <div class="pagination-bar" id="paginationBar">
+            <button class="ghost-button compact" id="prevPageBtn" type="button">Previous</button>
+            <span id="pageIndicator">Page 1</span>
+            <button class="ghost-button compact" id="nextPageBtn" type="button">Next</button>
+          </div>
         </article>
       </section>
 
@@ -304,10 +324,16 @@
               <p class="eyebrow">WarWind</p>
               <h2>Strategic Risk Prediction</h2>
             </div>
-            <button class="glow-button compact" id="predictBtn" type="button">
-              <i data-lucide="sparkles"></i>
-              Predict
-            </button>
+            <div class="panel-actions">
+              <button class="ghost-button compact" id="classifyBtn" type="button">
+                <i data-lucide="shield-alert"></i>
+                Classify
+              </button>
+              <button class="glow-button compact" id="predictBtn" type="button">
+                <i data-lucide="sparkles"></i>
+                Predict Risk
+              </button>
+            </div>
           </div>
           <div class="control-grid">
             <label>Domain
@@ -318,14 +344,25 @@
                 <option>MULTI_DOMAIN</option>
               </select>
             </label>
-            <label>Severity
+            <label>
+              <span class="range-label">Severity <strong id="severityVal">78</strong></span>
               <input id="severityInput" type="range" min="0" max="100" value="78">
             </label>
-            <label>Confidence
+            <label>
+              <span class="range-label">Confidence <strong id="confidenceVal">0.86</strong></span>
               <input id="confidenceInput" type="range" min="0.1" max="0.99" step="0.01" value="0.86">
             </label>
-            <label>Velocity
+            <label>
+              <span class="range-label">Velocity <strong id="velocityVal">54</strong></span>
               <input id="velocityInput" type="range" min="0" max="100" value="54">
+            </label>
+            <label>
+              <span class="range-label">Target Value <strong id="targetValueVal">70</strong></span>
+              <input id="targetValueInput" type="range" min="0" max="100" value="70">
+            </label>
+            <label>
+              <span class="range-label">Anomaly Score <strong id="anomalyScoreVal">62</strong></span>
+              <input id="anomalyScoreInput" type="range" min="0" max="100" value="62">
             </label>
           </div>
           <div class="prediction-output" id="predictionOutput">
@@ -369,6 +406,16 @@
             <button class="ghost-button" id="mongoBtn" type="button">Inspect</button>
           </div>
           <div class="mongo-grid" id="mongoGrid"></div>
+          <div class="mongo-sample-panel hidden" id="mongoSamplePanel">
+            <div class="panel-head">
+              <div>
+                <p class="eyebrow">Document Preview</p>
+                <h3 id="mongoSampleTitle">Sample Documents</h3>
+              </div>
+              <button class="ghost-button compact" id="closeMongoSampleBtn" type="button">Close</button>
+            </div>
+            <pre class="mongo-sample-pre" id="mongoSamplePre"></pre>
+          </div>
         </article>
       </section>
     </main>
@@ -413,13 +460,61 @@
             <i data-lucide="image-plus"></i>
             Add Picture
           </button>
-          <button class="glow-button compact" id="modifyDataBtn" type="button">
-            <i data-lucide="database-zap"></i>
-            Modify Data
+          <button class="ghost-button compact" id="removeProfileImageBtn" type="button">
+            <i data-lucide="trash-2"></i>
+            Remove Picture
           </button>
         </div>
       </section>
     </div>
+  </dialog>
+
+  <dialog class="threat-dialog" id="createThreatDialog">
+    <div class="dialog-head">
+      <div>
+        <p class="eyebrow">New Intelligence Entry</p>
+        <h2>Create Threat Report</h2>
+      </div>
+      <button class="icon-button" id="closeCreateThreatBtn" aria-label="Close create threat" type="button"><i data-lucide="x"></i></button>
+    </div>
+    <form id="createThreatForm" class="auth-form">
+      <div class="detail-grid">
+        <label>Domain
+          <select id="newThreatDomain" required>
+            <option value="MILITARY">MILITARY</option>
+            <option value="CYBER">CYBER</option>
+            <option value="ECONOMIC">ECONOMIC</option>
+          </select>
+        </label>
+        <label>Severity
+          <select id="newThreatSeverity" required>
+            <option value="CRITICAL">CRITICAL</option>
+            <option value="HIGH" selected>HIGH</option>
+            <option value="MEDIUM">MEDIUM</option>
+            <option value="LOW">LOW</option>
+          </select>
+        </label>
+        <label>Region
+          <input type="text" id="newThreatRegion" value="Persian Gulf" required maxlength="80">
+        </label>
+        <label>Country
+          <input type="text" id="newThreatCountry" value="Iran" required maxlength="80">
+        </label>
+        <label>Latitude
+          <input type="number" step="0.01" min="-90" max="90" id="newThreatLat" value="35.69" required>
+        </label>
+        <label>Longitude
+          <input type="number" step="0.01" min="-180" max="180" id="newThreatLon" value="51.39" required>
+        </label>
+      </div>
+      <label>Confidence (0.1 - 1.0)
+        <input type="number" step="0.01" min="0.1" max="1.0" id="newThreatConfidence" value="0.85" required>
+      </label>
+      <label>Summary
+        <textarea id="newThreatSummary" rows="3" required maxlength="500" placeholder="Describe the observed threat signal..."></textarea>
+      </label>
+      <button type="submit" class="glow-button">Save Threat</button>
+    </form>
   </dialog>
 
   <dialog class="threat-dialog" id="threatDialog">
@@ -438,8 +533,12 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/demo-data.js"></script>
+  <script src="js/i18n.js"></script>
   <script src="js/api.js"></script>
   <script src="js/charts.js"></script>
+  <script src="js/pdf.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

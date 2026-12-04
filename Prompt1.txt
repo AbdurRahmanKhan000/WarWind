@@ -1,1 +1,0 @@
-powershell -ExecutionPolicy Bypass -File "F:\WarWind\scripts\start-warwind.ps1"

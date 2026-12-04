@@ -1,5 +1,5 @@
 server:
-  port: 8080
+  port: 8081
 
 spring:
   application:
@@ -17,4 +17,3 @@ warwind:
   python:
     command: ${WARWIND_PYTHON_COMMAND:python}
     working-directory: ${WARWIND_AI_DIR:../warwind-ai}
-

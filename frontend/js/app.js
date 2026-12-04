@@ -1,12 +1,30 @@
 const WarWindApp = (() => {
+  const {
+    qs,
+    qsa,
+    escapeHtml,
+    humanize,
+    formatThreatValue,
+    setButtonText,
+    withBusyButton,
+    toast,
+    audioPulse
+  } = WarWindUtils;
+
   let map;
   let hotspotLayer;
   let activeTileLayers = [];
+  let simPollTimer = null;
 
   const state = {
     overview: null,
+    timeline: [],
     hotspots: [],
     threats: [],
+    totalThreats: 0,
+    page: 0,
+    pageSize: 24,
+    searchQuery: "",
     currentDomain: "ALL",
     currentSeverity: "ALL",
     currentPage: "dashboard",
@@ -26,325 +44,75 @@ const WarWindApp = (() => {
 
   const tileLayers = {
     intelligence: {
-      label: "Intelligence Dark",
       layers: [
-        {
-          url: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
-          attribution: "Tiles &copy; Esri",
-          maxZoom: 16
-        },
-        {
-          url: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}",
-          attribution: "Labels &copy; Esri",
-          maxZoom: 16
-        }
+        { url: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", attribution: "Tiles &copy; Esri", maxZoom: 16 },
+        { url: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", attribution: "Labels &copy; Esri", maxZoom: 16 }
       ]
     },
     satellite: {
-      label: "Satellite",
-      layers: [{
-        url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-        attribution: "Tiles &copy; Esri",
-        maxZoom: 18
-      }]
+      layers: [{ url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", attribution: "Tiles &copy; Esri", maxZoom: 18 }]
     },
     hybrid: {
-      label: "Hybrid",
       layers: [
-        {
-          url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-          attribution: "Tiles &copy; Esri",
-          maxZoom: 18
-        },
-        {
-          url: "https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
-          attribution: "Labels &copy; Esri",
-          maxZoom: 16
-        }
+        { url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", attribution: "Tiles &copy; Esri", maxZoom: 18 },
+        { url: "https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", attribution: "Labels &copy; Esri", maxZoom: 16 }
       ]
     },
     terrain: {
-      label: "Terrain",
-      layers: [{
-        url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
-        attribution: "Tiles &copy; Esri",
-        maxZoom: 16
-      }]
+      layers: [{ url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}", attribution: "Tiles &copy; Esri", maxZoom: 16 }]
     },
     navigation: {
-      label: "Navigation",
-      layers: [{
-        url: "https://server.arcgisonline.com/ArcGIS/rest/services/Specialty/World_Navigation_Charts/MapServer/tile/{z}/{y}/{x}",
-        attribution: "Tiles &copy; Esri",
-        maxZoom: 12
-      }]
+      layers: [{ url: "https://server.arcgisonline.com/ArcGIS/rest/services/Specialty/World_Navigation_Charts/MapServer/tile/{z}/{y}/{x}", attribution: "Tiles &copy; Esri", maxZoom: 12 }]
     },
     ocean: {
-      label: "Ocean",
       layers: [
-        {
-          url: "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/{z}/{y}/{x}",
-          attribution: "Tiles &copy; Esri",
-          maxZoom: 13
-        },
-        {
-          url: "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Reference/MapServer/tile/{z}/{y}/{x}",
-          attribution: "Labels &copy; Esri",
-          maxZoom: 13
-        }
+        { url: "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/{z}/{y}/{x}", attribution: "Tiles &copy; Esri", maxZoom: 13 },
+        { url: "https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Reference/MapServer/tile/{z}/{y}/{x}", attribution: "Labels &copy; Esri", maxZoom: 13 }
       ]
     },
     light: {
-      label: "Light Gray",
       layers: [
-        {
-          url: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
-          attribution: "Tiles &copy; Esri",
-          maxZoom: 16
-        },
-        {
-          url: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}",
-          attribution: "Labels &copy; Esri",
-          maxZoom: 16
-        }
+        { url: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", attribution: "Tiles &copy; Esri", maxZoom: 16 },
+        { url: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}", attribution: "Labels &copy; Esri", maxZoom: 16 }
       ]
     }
   };
 
   const threatDetailFields = [
-    "eventCode",
-    "domain",
-    "region",
-    "country",
-    "severity",
-    "riskScore",
-    "confidence",
-    "unitType",
-    "movementType",
-    "posture",
-    "forceSize",
-    "equipmentSignature",
-    "attackVector",
-    "actor",
-    "targetSector",
-    "blocked",
-    "indicator",
-    "market",
-    "inflationDelta",
-    "currencyPressure",
-    "supplyChainStress",
-    "dataSensitivity"
+    "eventCode", "domain", "region", "country", "severity", "riskScore", "confidence",
+    "unitType", "movementType", "posture", "forceSize", "equipmentSignature",
+    "attackVector", "actor", "targetSector", "blocked",
+    "indicator", "market", "inflationDelta", "currencyPressure", "supplyChainStress", "dataSensitivity"
   ];
-
-  const pageMeta = {
-    dashboard: {
-      title: "Command Overview",
-      subtitle: "Live strategic intelligence across military, cyber, and economic domains."
-    },
-    guidance: {
-      title: "Guidance",
-      subtitle: "WarWind usage steps with a downloadable PDF for offline reference."
-    },
-    threads: {
-      title: "Threat Threads",
-      subtitle: "Independent threat review with domain and severity filtering."
-    },
-    hotspots: {
-      title: "Strategic Hotspots",
-      subtitle: "Map-focused intelligence with domain, style, and region controls."
-    },
-    ai: {
-      title: "AI Models",
-      subtitle: "Fast strategic risk scoring from selected operational signals."
-    },
-    simulations: {
-      title: "Simulations",
-      subtitle: "Local simulation controls for demo data and synthetic generation."
-    },
-    mongo: {
-      title: "MongoDB",
-      subtitle: "Collection telemetry for the local WarWind intelligence store."
-    }
-  };
-
-  const urduPageMeta = {
-    dashboard: {
-      title: "کمانڈ جائزہ",
-      subtitle: "فوجی، سائبر، اور معاشی شعبوں میں براہ راست اسٹریٹجک انٹیلی جنس۔"
-    },
-    guidance: {
-      title: "رہنمائی",
-      subtitle: "آف لائن حوالہ کے لیے پی ڈی ایف کے ساتھ وار ونڈ استعمال کے مراحل۔"
-    },
-    threads: {
-      title: "خطرات",
-      subtitle: "ڈومین اور شدت کے فلٹرز کے ساتھ آزاد خطرہ جائزہ۔"
-    },
-    hotspots: {
-      title: "اہم مقامات",
-      subtitle: "ڈومین، اسٹائل، اور خطے کے کنٹرولز کے ساتھ نقشہ پر مبنی انٹیلی جنس۔"
-    },
-    ai: {
-      title: "اے آئی ماڈلز",
-      subtitle: "منتخب آپریشنل اشاروں سے فوری رسک اسکورنگ۔"
-    },
-    simulations: {
-      title: "سمولیشنز",
-      subtitle: "ڈیمو ڈیٹا اور مصنوعی ڈیٹا جنریشن کے لیے مقامی سمولیشن کنٹرولز۔"
-    },
-    mongo: {
-      title: "مونگو ڈی بی",
-      subtitle: "مقامی وار ونڈ انٹیلی جنس اسٹور کے کلیکشن اعداد و شمار۔"
-    }
-  };
-
-  const uiText = {
-    en: {
-      tagline: "let us secure the world",
-      visit: "Visit",
-      authTitle: "AI Powered Strategic Intelligence and Cyber Defense Platform",
-      login: "Login",
-      signUp: "Sign Up",
-      defaultAccount: "Default local account: strategist@warwind.local / WarWind@2026",
-      back: "Back",
-      startSound: "Start Sound",
-      stopSound: "Stop Sound",
-      refreshIntel: "Refresh Intel",
-      settings: "Settings",
-      theme: "Theme",
-      language: "Language",
-      account: "Account",
-      addPicture: "Add Picture",
-      modifyData: "Modify Data",
-      main: "Main",
-      guidance: "Guidance",
-      threads: "Threat Threads",
-      hotspots: "Hotspots",
-      aiModels: "AI Models",
-      simulations: "Simulations",
-      mongo: "MongoDB",
-      soundStopped: "Sound stopped",
-      voiceReady: "Voice briefing prepared",
-      dataRefreshed: "Previous intelligence cleared. Fresh threats detected.",
-      demoSeeded: "Varied demo data seeded",
-      notConnected: "Not connected",
-      yourName: "Your name",
-      email: "Email",
-      password: "Password"
-    },
-    ur: {
-      tagline: "آئیں دنیا کو محفوظ بنائیں",
-      visit: "وزٹ",
-      authTitle: "اے آئی پاورڈ اسٹریٹجک انٹیلی جنس اینڈ سائبر ڈیفنس پلیٹ فارم",
-      login: "لاگ اِن",
-      signUp: "سائن اَپ",
-      defaultAccount: "ڈیفالٹ مقامی اکاؤنٹ: strategist@warwind.local / WarWind@2026",
-      back: "واپس",
-      startSound: "آواز شروع کریں",
-      stopSound: "آواز بند کریں",
-      refreshIntel: "ڈیٹا ریفریش",
-      settings: "سیٹنگز",
-      theme: "تھیم",
-      language: "زبان",
-      account: "اکاؤنٹ",
-      addPicture: "تصویر شامل کریں",
-      modifyData: "ڈیٹا تبدیل کریں",
-      main: "مرکزی",
-      guidance: "رہنمائی",
-      threads: "خطرات",
-      hotspots: "اہم مقامات",
-      aiModels: "اے آئی ماڈلز",
-      simulations: "سمولیشنز",
-      mongo: "مونگو ڈی بی",
-      soundStopped: "آواز بند کر دی گئی",
-      voiceReady: "آواز بریفنگ تیار ہے",
-      dataRefreshed: "پرانا ڈیٹا صاف ہو گیا۔ نئے خطرات detected ہو گئے۔",
-      demoSeeded: "مختلف ڈیمو ڈیٹا شامل ہو گیا",
-      notConnected: "کنکشن موجود نہیں",
-      yourName: "آپ کا نام",
-      email: "ای میل",
-      password: "پاس ورڈ"
-    }
-  };
-
-  const guidancePdfSections = [
-    ["Start the system", "Use F:\\WarWind\\scripts\\start-warwind.ps1, or start the Spring Boot backend and then open the frontend in a browser."],
-    ["Login or sign up", "Use strategist@warwind.local with password WarWind@2026, or create a new analyst account from the login page."],
-    ["Read threat threads", "Open Threat Threads to filter military, cyber, and economic records by domain and severity, then use Details for the long country briefing."],
-    ["Use hotspots and graphs", "Open Hotspots for the seven-mode map. Use Main for multi-front country pressure and countries with more than five active threats."],
-    ["Review Java OOP code", "Study F:\\WarWind\\backend\\src\\main\\java\\com\\warwind\\domain for inheritance and interfaces, service for abstraction, and service\\risk for polymorphism."],
-    ["Inspect MongoDB", "Open MongoDB telemetry in WarWind, then use MongoDB Compass at mongodb://localhost:27017 for database inspection."]
-  ];
-
-  function qs(id) {
-    return document.getElementById(id);
-  }
-
-  function qsa(selector) {
-    return Array.from(document.querySelectorAll(selector));
-  }
 
   function text(key) {
-    return (uiText[state.language] && uiText[state.language][key]) || uiText.en[key] || key;
-  }
-
-  function currentPageMeta(page) {
-    if (state.language === "ur") {
-      return urduPageMeta[page] || urduPageMeta.dashboard;
-    }
-    return pageMeta[page] || pageMeta.dashboard;
-  }
-
-  function setButtonText(button, label) {
-    const icon = button.querySelector("svg, i");
-    button.textContent = "";
-    if (icon) {
-      button.appendChild(icon);
-    }
-    button.append(document.createTextNode(label));
-  }
-
-  function toast(message) {
-    const node = qs("toast");
-    node.textContent = message;
-    node.classList.add("show");
-    window.setTimeout(() => node.classList.remove("show"), 2800);
-  }
-
-  function audioPulse(type = "info") {
-    if (!state.soundEnabled) {
-      return;
-    }
-    try {
-      const context = new (window.AudioContext || window.webkitAudioContext)();
-      const oscillator = context.createOscillator();
-      const gain = context.createGain();
-      oscillator.type = "sine";
-      oscillator.frequency.setValueAtTime(type === "danger" ? 220 : 392, context.currentTime);
-      oscillator.frequency.exponentialRampToValueAtTime(type === "danger" ? 164 : 523, context.currentTime + 0.2);
-      gain.gain.setValueAtTime(0.0001, context.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.045, context.currentTime + 0.03);
-      gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.28);
-      oscillator.connect(gain);
-      gain.connect(context.destination);
-      oscillator.start();
-      oscillator.stop(context.currentTime + 0.3);
-    } catch (error) {
-      console.warn("Audio unavailable", error);
-    }
+    return WarWindI18n.text(state.language, key);
   }
 
   function initIcons() {
-    if (window.lucide) {
-      qsa(".nav-link[data-icon]").forEach((link) => {
-        if (!link.querySelector("svg") && !link.querySelector("i")) {
-          const icon = document.createElement("i");
-          icon.setAttribute("data-lucide", link.dataset.icon);
-          link.prepend(icon);
-        }
-      });
-      window.lucide.createIcons();
+    if (!window.lucide) {
+      return;
     }
+    qsa(".nav-link[data-icon]").forEach((link) => {
+      if (!link.querySelector("svg") && !link.querySelector("i")) {
+        const icon = document.createElement("i");
+        icon.setAttribute("data-lucide", link.dataset.icon);
+        link.prepend(icon);
+      }
+    });
+    window.lucide.createIcons();
+  }
+
+  function updateConnectionBadge(mode) {
+    const badge = qs("connectionBadge");
+    const label = qs("connectionLabel");
+    if (!badge || !label) {
+      return;
+    }
+    const isLive = mode === "live";
+    badge.classList.toggle("is-live", isLive);
+    badge.classList.toggle("is-demo", !isLive);
+    label.textContent = isLive ? "LIVE: MongoDB" : "DEMO: Offline";
   }
 
   function applyTheme(theme) {
@@ -352,20 +120,53 @@ const WarWindApp = (() => {
     localStorage.setItem("warwindTheme", state.theme);
     document.body.dataset.theme = state.theme;
     qs("themeSelect").value = state.theme;
+    if (state.overview) {
+      WarWindCharts.renderDomain(state.overview.domainCounts || {});
+    }
+    if (state.timeline.length) {
+      WarWindCharts.renderTimeline(state.timeline);
+    }
+    if (state.threats.length) {
+      WarWindCharts.renderSeverity(state.threats);
+    }
   }
 
   function applyProfileImage() {
     const preview = qs("profileImagePreview");
     const topAvatar = qs("topProfileAvatar");
     if (state.profileImage) {
-      preview.innerHTML = `<img src="${state.profileImage}" alt="Profile picture">`;
-      topAvatar.innerHTML = `<img src="${state.profileImage}" alt="">`;
+      preview.innerHTML = `<img src="${escapeHtml(state.profileImage)}" alt="Profile picture">`;
+      topAvatar.innerHTML = `<img src="${escapeHtml(state.profileImage)}" alt="">`;
     } else {
-      preview.textContent = "";
-      topAvatar.textContent = "";
+      const initials = (storedUser()?.displayName || "W").slice(0, 1).toUpperCase();
+      preview.textContent = initials;
+      topAvatar.textContent = initials;
     }
     preview.classList.toggle("empty", !state.profileImage);
     topAvatar.classList.toggle("empty", !state.profileImage);
+    const removeBtn = qs("removeProfileImageBtn");
+    if (removeBtn) {
+      removeBtn.disabled = !state.profileImage;
+    }
+  }
+
+  function storedUser() {
+    try {
+      return JSON.parse(localStorage.getItem("warwindUser") || "null");
+    } catch {
+      return null;
+    }
+  }
+
+  function rememberUser(response) {
+    localStorage.setItem("warwindUser", JSON.stringify({
+      displayName: response.displayName,
+      email: response.email
+    }));
+  }
+
+  function clearUser() {
+    localStorage.removeItem("warwindUser");
   }
 
   function updateAccountPanel(user = storedUser()) {
@@ -377,7 +178,7 @@ const WarWindApp = (() => {
   function applyLanguage(language) {
     state.language = language === "ur" ? "ur" : "en";
     localStorage.setItem("warwindLanguage", state.language);
-    document.documentElement.lang = state.language === "ur" ? "ur" : "en";
+    document.documentElement.lang = state.language;
     document.body.classList.toggle("urdu-mode", state.language === "ur");
     qs("languageSelect").value = state.language;
 
@@ -399,13 +200,8 @@ const WarWindApp = (() => {
     qs("themeTitle").textContent = text("theme");
     qs("languageTitle").textContent = text("language");
     qs("accountTitle").textContent = text("account");
-    qs("themeSelect").options[0].textContent = state.language === "ur" ? "نیلا" : "Blue";
-    qs("themeSelect").options[1].textContent = state.language === "ur" ? "سیاہ" : "Black";
-    qs("themeSelect").options[2].textContent = state.language === "ur" ? "روشن" : "Bright";
-    qs("languageSelect").options[0].textContent = state.language === "ur" ? "انگریزی" : "English";
-    qs("languageSelect").options[1].textContent = state.language === "ur" ? "اردو" : "Urdu";
     setButtonText(qs("profileImageBtn"), text("addPicture"));
-    setButtonText(qs("modifyDataBtn"), text("modifyData"));
+    setButtonText(qs("removeProfileImageBtn"), text("removePicture"));
 
     const navLabels = {
       dashboard: text("main"),
@@ -455,7 +251,15 @@ const WarWindApp = (() => {
     const isRegister = mode === "register";
     qs("displayName").classList.toggle("auth-hidden", !isRegister);
     qs("password").setAttribute("autocomplete", isRegister ? "new-password" : "current-password");
-    qs("authSubmit").innerHTML = `<i data-lucide="${isRegister ? "user-plus" : "log-in"}"></i>${isRegister ? text("signUp") : text("login")}`;
+    if (isRegister && qs("email").value === "strategist@warwind.local") {
+      qs("displayName").value = "";
+      qs("email").value = "";
+      qs("password").value = "";
+    } else if (!isRegister && !qs("email").value) {
+      qs("email").value = "strategist@warwind.local";
+      qs("password").value = "WarWind@2026";
+    }
+    qs("authSubmit").innerHTML = `<i data-lucide="${isRegister ? "user-plus" : "log-in"}"></i>${escapeHtml(isRegister ? text("signUp") : text("login"))}`;
     qsa(".auth-tab").forEach((button) => {
       const isActive = button.dataset.authMode === mode;
       button.classList.toggle("active", isActive);
@@ -464,39 +268,12 @@ const WarWindApp = (() => {
     initIcons();
   }
 
-  function storedUser() {
-    try {
-      return JSON.parse(localStorage.getItem("warwindUser") || "null");
-    } catch (error) {
-      return null;
-    }
-  }
-
-  function rememberUser(response) {
-    localStorage.setItem("warwindUser", JSON.stringify({
-      displayName: response.displayName,
-      email: response.email
-    }));
-  }
-
-  function clearUser() {
-    localStorage.removeItem("warwindUser");
-  }
-
   function initMap() {
     if (!window.L) {
       qs("warMap").innerHTML = "<div class='prediction-output'>Leaflet is unavailable. Hotspots are still available in Threat Threads.</div>";
       return;
     }
-    map = L.map("warMap", {
-      zoomControl: false,
-      attributionControl: true,
-      preferCanvas: true,
-      worldCopyJump: true
-    }).setView([31.5, 50], 4);
-    L.control.zoom({ position: "bottomright" }).addTo(map);
-    map.createPane("warwindHotspots");
-    map.getPane("warwindHotspots").style.zIndex = 650;
+    map = L.map("warMap", { zoomControl: true, attributionControl: true }).setView([31.5, 50], 4);
     setMapStyle("intelligence");
     hotspotLayer = L.layerGroup().addTo(map);
   }
@@ -511,10 +288,7 @@ const WarWindApp = (() => {
     activeTileLayers = config.layers.map((layerConfig) =>
       L.tileLayer(layerConfig.url, {
         maxZoom: layerConfig.maxZoom || 16,
-        attribution: layerConfig.attribution,
-        detectRetina: true,
-        updateWhenIdle: true,
-        keepBuffer: 3
+        attribution: layerConfig.attribution
       }).addTo(map)
     );
     qs("mapStyle").value = tileLayers[style] ? style : "intelligence";
@@ -523,28 +297,11 @@ const WarWindApp = (() => {
     });
   }
 
-  function markerColor(domain) {
-    return domainPalette[domain] || domainPalette.MULTI_DOMAIN;
-  }
-
-  function markerCoordinates(point, index) {
-    const domainOffsets = {
-      MILITARY: [-0.12, -0.12],
-      CYBER: [0.12, 0],
-      ECONOMIC: [0, 0.12],
-      MULTI_DOMAIN: [0, 0]
-    };
-    const domainOffset = domainOffsets[point.domain] || domainOffsets.MULTI_DOMAIN;
-    const ring = (index % 5) * 0.035;
-    return [
-      Number(point.latitude) + domainOffset[0] + ring,
-      Number(point.longitude) + domainOffset[1] - ring
-    ];
-  }
-
-  function markerSize(point) {
-    const risk = Number(point.riskScore || 0);
-    return Math.max(18, Math.min(34, 18 + risk / 6));
+  function severityFromRisk(risk) {
+    if (risk >= 84) return "CRITICAL";
+    if (risk >= 66) return "HIGH";
+    if (risk >= 38) return "MEDIUM";
+    return "LOW";
   }
 
   function normalizeThreat(record, fallbackDomain) {
@@ -562,35 +319,8 @@ const WarWindApp = (() => {
       country: record.country || "Unknown country",
       latitude: Number(record.latitude || 0),
       longitude: Number(record.longitude || 0),
-      createdAt: record.createdAt || new Date().toISOString(),
-      tags: record.tags || [domain.toLowerCase()]
+      createdAt: record.createdAt || new Date().toISOString()
     };
-  }
-
-  function severityFromRisk(risk) {
-    if (risk >= 84) {
-      return "CRITICAL";
-    }
-    if (risk >= 66) {
-      return "HIGH";
-    }
-    if (risk >= 38) {
-      return "MEDIUM";
-    }
-    return "LOW";
-  }
-
-  function combineThreats(recent, hotspots) {
-    const fromRecent = [
-      ...(recent.military || []).map((item) => normalizeThreat(item, "MILITARY")),
-      ...(recent.cyber || []).map((item) => normalizeThreat(item, "CYBER")),
-      ...(recent.economic || []).map((item) => normalizeThreat(item, "ECONOMIC"))
-    ];
-    const known = new Set(fromRecent.map((item) => item.eventCode));
-    const fromHotspots = hotspots
-      .map((item) => normalizeThreat(item, item.domain))
-      .filter((item) => !known.has(item.eventCode));
-    return [...fromRecent, ...fromHotspots].sort((a, b) => b.riskScore - a.riskScore);
   }
 
   function renderOverview(overview) {
@@ -607,7 +337,8 @@ const WarWindApp = (() => {
       const item = document.createElement("div");
       item.className = "alert-item";
       item.style.animationDelay = `${index * 70}ms`;
-      item.innerHTML = `<strong>${alert.split(" - ")[0] || "ALERT"}</strong><small>${alert}</small>`;
+      const level = escapeHtml(alert.split(" - ")[0] || "ALERT");
+      item.innerHTML = `<strong>${level}</strong><small>${escapeHtml(alert)}</small>`;
       feed.appendChild(item);
     });
   }
@@ -624,31 +355,34 @@ const WarWindApp = (() => {
     );
     hotspotLayer.clearLayers();
     const bounds = [];
-    points.forEach((point, index) => {
-      const color = markerColor(point.domain);
-      const size = markerSize(point);
-      const coordinates = markerCoordinates(point, index);
-      const marker = L.marker(coordinates, {
-        pane: "warwindHotspots",
+    points.forEach((point) => {
+      const color = domainPalette[point.domain] || domainPalette.MULTI_DOMAIN;
+      const size = Math.max(18, Math.min(34, 18 + Number(point.riskScore || 0) / 6));
+      const coords = [Number(point.latitude), Number(point.longitude)];
+      const marker = L.marker(coords, {
         icon: L.divIcon({
           className: "warwind-div-icon",
-          html: `<span class="hotspot-marker domain-${String(point.domain || "multi").toLowerCase()}" style="--marker-color:${color};--marker-size:${size}px"></span>`,
+          html: `<span class="hotspot-marker domain-${escapeHtml(String(point.domain || "multi").toLowerCase())}" style="--marker-color:${color};--marker-size:${size}px"></span>`,
           iconSize: [size + 22, size + 22],
           iconAnchor: [(size + 22) / 2, (size + 22) / 2]
         })
       }).addTo(hotspotLayer);
-      marker.bindPopup(`
-        <strong>${point.label || point.eventCode}</strong>
-        <span>${point.domain} / ${point.severity} / risk ${point.riskScore}</span>
-        <small>${point.summary}</small>
-      `, { className: "warwind-popup" });
-      marker.bindTooltip(`${point.country} - ${point.domain} ${point.riskScore}`, {
-        direction: "top",
-        offset: [0, -18],
-        opacity: 0.95,
-        className: "warwind-tooltip"
-      });
-      bounds.push(coordinates);
+
+      const popupNode = document.createElement("div");
+      popupNode.innerHTML = `
+        <strong>${escapeHtml(point.label || point.eventCode)}</strong>
+        <span>${escapeHtml(point.domain)} / ${escapeHtml(point.severity)} / risk ${escapeHtml(point.riskScore)}</span>
+        <small>${escapeHtml(point.summary)}</small>
+      `;
+      const detailBtn = document.createElement("button");
+      detailBtn.type = "button";
+      detailBtn.className = "ghost-button compact";
+      detailBtn.style.marginTop = "6px";
+      detailBtn.textContent = "Inspect Threat";
+      detailBtn.addEventListener("click", () => showThreatDetails(point.eventCode));
+      popupNode.appendChild(detailBtn);
+      marker.bindPopup(popupNode, { className: "warwind-popup" });
+      bounds.push(coords);
     });
     if (bounds.length && qs("page-hotspots").classList.contains("active")) {
       map.fitBounds(bounds, { padding: [32, 32], maxZoom: 5 });
@@ -683,60 +417,37 @@ const WarWindApp = (() => {
       card.addEventListener("click", () => {
         qs("severityFilter").value = level;
         state.currentSeverity = level;
-        renderThreats();
+        state.page = 0;
+        loadThreads();
       });
       strip.appendChild(card);
     });
   }
 
-  function filteredThreats() {
-    return state.threats.filter((threat) =>
-      (state.currentDomain === "ALL" || threat.domain === state.currentDomain) &&
-      (state.currentSeverity === "ALL" || threat.severity === state.currentSeverity)
-    );
-  }
-
-  function countryEngagementRows(threats) {
-    const rows = new Map();
-    threats.forEach((threat) => {
-      const country = threat.country || "Unknown country";
-      const row = rows.get(country) || {
-        country,
-        MILITARY: 0,
-        CYBER: 0,
-        ECONOMIC: 0,
-        total: 0,
-        riskTotal: 0
-      };
-      if (row[threat.domain] !== undefined) {
-        row[threat.domain] += 1;
-      }
-      row.total += 1;
-      row.riskTotal += Number(threat.riskScore || 0);
-      rows.set(country, row);
+  async function loadThreads() {
+    const data = await WarWindApi.search({
+      domain: state.currentDomain,
+      severity: state.currentSeverity,
+      q: state.searchQuery,
+      page: state.page,
+      size: state.pageSize
     });
-    return [...rows.values()]
-      .map((row) => ({
-        ...row,
-        fronts: ["MILITARY", "CYBER", "ECONOMIC"].filter((domain) => row[domain] > 0).length,
-        averageRisk: row.total ? Math.round((row.riskTotal / row.total) * 10) / 10 : 0
-      }))
-      .sort((a, b) => b.total - a.total || b.averageRisk - a.averageRisk);
-  }
-
-  function renderCountryAnalytics() {
-    const rows = countryEngagementRows(state.threats);
-    WarWindCharts.renderMultiFront(rows.filter((row) => row.fronts > 1));
-    WarWindCharts.renderHeavyThreatCountries(rows.filter((row) => row.total > 5));
+    state.threats = (data.items || []).map((item) => normalizeThreat(item, item.domain));
+    state.totalThreats = Number(data.total || state.threats.length);
+    renderThreats();
   }
 
   function renderThreats() {
-    const threats = filteredThreats();
+    const threats = state.threats;
     const title = state.currentDomain === "ALL" ? "All Threats" : `${state.currentDomain} Threats`;
-    qs("threatPanelTitle").textContent = `${title} (${threats.length})`;
-    renderSeverityStrip(state.threats.filter((threat) => state.currentDomain === "ALL" || threat.domain === state.currentDomain));
-    WarWindCharts.renderSeverity(state.threats);
-    renderCountryAnalytics();
+    qs("threatPanelTitle").textContent = `${title} (${state.totalThreats.toLocaleString()})`;
+    renderSeverityStrip(threats);
+    WarWindCharts.renderSeverity(threats);
+
+    const totalPages = Math.max(1, Math.ceil(state.totalThreats / state.pageSize));
+    qs("pageIndicator").textContent = `Page ${state.page + 1} of ${totalPages}`;
+    qs("prevPageBtn").disabled = state.page <= 0;
+    qs("nextPageBtn").disabled = state.page + 1 >= totalPages;
 
     const list = qs("threatList");
     list.innerHTML = "";
@@ -750,19 +461,19 @@ const WarWindApp = (() => {
       card.innerHTML = `
         <header>
           <div>
-            <h3>${threat.eventCode}</h3>
-            <small>${threat.domain} / ${threat.region} / ${threat.country}</small>
+            <h3>${escapeHtml(threat.eventCode)}</h3>
+            <small>${escapeHtml(threat.domain)} / ${escapeHtml(threat.region)} / ${escapeHtml(threat.country)}</small>
           </div>
-          <span class="severity-pill severity-${threat.severity.toLowerCase()}">${threat.severity}</span>
+          <span class="severity-pill severity-${escapeHtml(threat.severity.toLowerCase())}">${escapeHtml(threat.severity)}</span>
         </header>
-        <p>${threat.summary}</p>
+        <p>${escapeHtml(threat.summary)}</p>
         <div class="detail-grid">
-          <div class="detail-item"><span>Risk Score</span><strong>${threat.riskScore}</strong></div>
+          <div class="detail-item"><span>Risk Score</span><strong>${escapeHtml(threat.riskScore)}</strong></div>
           <div class="detail-item"><span>Confidence</span><strong>${Math.round(threat.confidence * 100)}%</strong></div>
         </div>
         <footer>
-          <small>${new Date(threat.createdAt).toLocaleString()}</small>
-          <button class="ghost-button compact" type="button" data-detail="${threat.eventCode}">Details</button>
+          <small>${escapeHtml(new Date(threat.createdAt).toLocaleString())}</small>
+          <button class="ghost-button compact" type="button" data-detail="${escapeHtml(threat.eventCode)}">Details</button>
         </footer>
       `;
       list.appendChild(card);
@@ -770,177 +481,141 @@ const WarWindApp = (() => {
   }
 
   function showThreatDetails(code) {
-    const threat = state.threats.find((item) => item.eventCode === code);
+    const threat = state.threats.find((item) => item.eventCode === code)
+      || state.hotspots.find((item) => item.eventCode === code);
     if (!threat) {
+      toast("Threat record not in current view");
       return;
     }
     qs("dialogDomain").textContent = `${threat.domain} / ${threat.severity}`;
     qs("dialogTitle").textContent = threat.eventCode;
     const details = threatDetailFields
       .filter((key) => threat[key] !== undefined && threat[key] !== null && threat[key] !== "")
-      .map((key) => {
-        return `<div class="detail-item"><span>${humanize(key)}</span><strong>${formatThreatValue(key, threat[key])}</strong></div>`;
-      })
+      .map((key) => `<div class="detail-item"><span>${escapeHtml(humanize(key))}</span><strong>${escapeHtml(formatThreatValue(key, threat[key]))}</strong></div>`)
       .join("");
     qs("dialogBody").innerHTML = `
       <div class="detail-grid">${details}</div>
-      <p class="threat-narrative">${threatNarrative(threat)}</p>
+      <p class="threat-narrative">${escapeHtml(threat.summary)}</p>
+      <div class="button-row">
+        <button class="danger-button compact" id="resolveThreatBtn" type="button">Resolve / Delete</button>
+      </div>
     `;
+    qs("resolveThreatBtn").addEventListener("click", async () => {
+      if (!window.confirm(`Delete threat ${threat.eventCode}?`)) {
+        return;
+      }
+      try {
+        await WarWindApi.deleteThreat(threat.domain, threat.eventCode);
+        qs("threatDialog").close();
+        toast(`Threat ${threat.eventCode} deleted`);
+        await refreshAll();
+      } catch (error) {
+        toast(error.message.includes("Failed to fetch") ? "Backend offline: cannot delete" : "Could not delete threat");
+      }
+    });
     const dialog = qs("threatDialog");
     if (typeof dialog.showModal === "function") {
       dialog.showModal();
     } else {
       dialog.setAttribute("open", "open");
     }
-    initIcons();
-  }
-
-  function humanize(key) {
-    return key
-      .replace(/([A-Z])/g, " $1")
-      .replace(/^./, (letter) => letter.toUpperCase());
-  }
-
-  function formatThreatValue(key, value) {
-    if (key === "confidence") {
-      return `${Math.round(Number(value) * 100)}%`;
-    }
-    if (key === "riskScore" || key === "inflationDelta" || key === "currencyPressure" || key === "supplyChainStress" || key === "dataSensitivity") {
-      return Number(value).toFixed(1).replace(/\.0$/, "");
-    }
-    if (typeof value === "boolean") {
-      return value ? "Yes" : "No";
-    }
-    if (Array.isArray(value)) {
-      return value.join(", ");
-    }
-    return value;
-  }
-
-  function limitWords(text, count) {
-    const words = String(text || "").split(/\s+/).filter(Boolean);
-    if (words.length <= count) {
-      return words.join(" ");
-    }
-    return `${words.slice(0, count).join(" ")}.`;
-  }
-
-  function threatActor(threat) {
-    if (threat.actor) {
-      return threat.actor;
-    }
-    if (threat.domain === "MILITARY") {
-      return `the observed ${threat.unitType || "military formation"} conducting ${threat.movementType || "operational movement"}`;
-    }
-    if (threat.domain === "ECONOMIC") {
-      return `the ${threat.market || "strategic"} market pressure network linked to ${threat.indicator || "economic disruption"}`;
-    }
-    return "an unidentified multi-domain actor";
-  }
-
-  function militaryAngle(threat) {
-    if (threat.domain === "MILITARY") {
-      return `${threat.unitType || "reported forces"} show ${threat.posture || "tracked"} posture with ${threat.equipmentSignature || "observable equipment signatures"}`;
-    }
-    return `no direct force movement is confirmed in this record, but ${threat.country || "the country"} still needs border, airspace, and logistics monitoring`;
-  }
-
-  function cyberAngle(threat) {
-    if (threat.domain === "CYBER") {
-      return `${threatActor(threat)} is using ${threat.attackVector || "digital intrusion methods"} against ${threat.targetSector || "critical services"}`;
-    }
-    return `opportunistic intrusion groups may exploit the distraction with phishing, service disruption, or data theft`;
-  }
-
-  function economicAngle(threat) {
-    if (threat.domain === "ECONOMIC") {
-      return `${threat.indicator || "market instability"} in ${threat.market || "strategic markets"} is pressuring currency confidence, prices, and supply chains`;
-    }
-    return `follow-on market pressure could raise insurance, shipping, energy, and import costs if the crisis widens`;
-  }
-
-  function threatNarrative(threat) {
-    const domain = String(threat.domain || "multi-domain").toLowerCase();
-    const severity = String(threat.severity || "tracked").toLowerCase();
-    const country = threat.country || "an unknown country";
-    const region = threat.region || "an unknown region";
-    const risk = formatThreatValue("riskScore", threat.riskScore || 0);
-    const confidence = formatThreatValue("confidence", threat.confidence || 0);
-    const actor = threatActor(threat);
-    const summary = punctuate(limitWords(threat.summary, 22));
-    return `WarWind assesses ${country} in ${region} as being under ${severity} ${domain} pressure, with risk ${risk} and ${confidence} confidence. The immediate hostile pressure appears to come from ${actor}, while the country remains exposed across military, cyber, and economic channels. On the military front, ${militaryAngle(threat)}; this can strain border security, airspace monitoring, and logistics readiness. On the cyber front, ${cyberAngle(threat)}; defenders should assume credential theft, service disruption, or data exposure could be used to confuse commanders and delay response. On the economic front, ${economicAngle(threat)}; market stress can weaken public confidence and make supply chains harder to protect. The current report says: ${summary} WarWind therefore treats the country as a multi-front case rather than a single incident. Analysts should compare nearby hotspots, identify whether the same actor is benefiting in more than one domain, and refresh intelligence before making escalation decisions.`;
-  }
-
-  function punctuate(text) {
-    const trimmed = String(text || "the signal requires monitoring").trim();
-    return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`;
-  }
-
-  async function refreshAll() {
-    const [overview, timeline, hotspots, collections, recent] = await Promise.all([
-      WarWindApi.overview(),
-      WarWindApi.timeline(),
-      WarWindApi.hotspots(),
-      WarWindApi.collections(),
-      WarWindApi.recent()
-    ]);
-    state.overview = overview;
-    state.hotspots = hotspots.map((item) => normalizeThreat(item, item.domain));
-    state.threats = combineThreats(recent, state.hotspots);
-    renderOverview(overview);
-    WarWindCharts.renderTimeline(timeline);
-    updateRegionOptions();
-    renderHotspots();
-    renderThreats();
-    renderCollections(collections);
   }
 
   function renderCollections(collections) {
     const grid = qs("mongoGrid");
     grid.innerHTML = "";
     collections.forEach((collection) => {
-      const chip = document.createElement("div");
+      const chip = document.createElement("button");
+      chip.type = "button";
       chip.className = "mongo-chip";
-      chip.innerHTML = `<strong>${Number(collection.documentCount).toLocaleString()}</strong><span>${collection.collectionName}</span>`;
+      chip.innerHTML = `<strong>${Number(collection.documentCount).toLocaleString()}</strong><span>${escapeHtml(collection.collectionName)}</span><small>Click to inspect sample</small>`;
+      chip.addEventListener("click", async () => {
+        const docs = await WarWindApi.mongoSample(collection.collectionName, 5);
+        qs("mongoSampleTitle").textContent = `${collection.collectionName} (sample)`;
+        qs("mongoSamplePre").textContent = docs.length ? JSON.stringify(docs, null, 2) : "No sample documents available (or offline demo mode).";
+        qs("mongoSamplePanel").classList.remove("hidden");
+      });
       grid.appendChild(chip);
     });
   }
 
-  function appendLog(message) {
-    const log = qs("simulationLog");
-    const line = document.createElement("p");
-    line.textContent = `${new Date().toLocaleTimeString()} ${message}`;
-    log.prepend(line);
+  function renderSimulationLogs(logs) {
+    const container = qs("simulationLog");
+    if (!logs || !logs.length) {
+      return;
+    }
+    container.innerHTML = "";
+    logs.forEach((entry) => {
+      const p = document.createElement("p");
+      const time = entry.createdAt ? new Date(entry.createdAt).toLocaleTimeString() : "--";
+      p.textContent = `[${time}] ${entry.simulationId} (${entry.status}) - ${entry.message}`;
+      container.appendChild(p);
+    });
   }
 
-  async function runPrediction() {
+  async function pollSimulationLogs() {
+    if (simPollTimer) {
+      window.clearInterval(simPollTimer);
+    }
+    simPollTimer = window.setInterval(async () => {
+      const logs = await WarWindApi.simulationLogs();
+      renderSimulationLogs(logs);
+      const stillRunning = logs.some((entry) => entry.status === "RUNNING");
+      if (!stillRunning) {
+        window.clearInterval(simPollTimer);
+        simPollTimer = null;
+        await refreshAll();
+        toast("Background synthetic generation finished");
+      }
+    }, 2500);
+  }
+
+  async function refreshAll() {
+    const [overview, timeline, hotspots, collections, simLogs] = await Promise.all([
+      WarWindApi.overview(),
+      WarWindApi.timeline(),
+      WarWindApi.hotspots(),
+      WarWindApi.collections(),
+      WarWindApi.simulationLogs()
+    ]);
+    state.overview = overview;
+    state.timeline = timeline || [];
+    state.hotspots = (hotspots || []).map((item) => normalizeThreat(item, item.domain));
+    renderOverview(overview);
+    WarWindCharts.renderTimeline(state.timeline);
+    updateRegionOptions();
+    renderHotspots();
+    renderCollections(collections);
+    renderSimulationLogs(simLogs);
+    await loadThreads();
+  }
+
+  async function runAiInference(endpoint) {
     const payload = {
       domain: qs("aiDomain").value,
       features: {
         severity: Number(qs("severityInput").value),
         confidence: Number(qs("confidenceInput").value),
-        targetValue: 70,
+        targetValue: Number(qs("targetValueInput").value),
         velocity: Number(qs("velocityInput").value),
-        anomalyScore: 62
+        anomalyScore: Number(qs("anomalyScoreInput").value)
       }
     };
-    const result = await WarWindApi.predict(payload);
+    const result = endpoint === "classify"
+      ? await WarWindApi.classify(payload)
+      : await WarWindApi.predict(payload);
     qs("predictionOutput").innerHTML = `
-      <strong>${result.prediction}</strong>
-      <p>Risk score: ${result.riskScore} | Severity: ${result.severity} | Confidence: ${result.confidence}</p>
-      <small>Drivers: ${(result.drivers || []).join(", ")}</small>
+      <strong>${escapeHtml(result.prediction)} (${escapeHtml(result.model)})</strong>
+      <p>Risk score: ${escapeHtml(result.riskScore)} | Severity: ${escapeHtml(result.severity)} | Confidence: ${escapeHtml(result.confidence)}</p>
+      <small>Drivers: ${escapeHtml((result.drivers || []).join(", "))}</small>
     `;
-    audioPulse(result.riskScore >= 80 ? "danger" : "info");
+    audioPulse(state.soundEnabled, result.riskScore >= 80 ? "danger" : "info");
   }
 
   async function getVoices() {
-    if (!("speechSynthesis" in window)) {
-      return [];
-    }
+    if (!("speechSynthesis" in window)) return [];
     const current = window.speechSynthesis.getVoices();
-    if (current.length) {
-      return current;
-    }
+    if (current.length) return current;
     return new Promise((resolve) => {
       const timer = window.setTimeout(() => resolve(window.speechSynthesis.getVoices()), 350);
       window.speechSynthesis.onvoiceschanged = () => {
@@ -950,28 +625,6 @@ const WarWindApp = (() => {
     });
   }
 
-  function chooseHumanVoice(voices) {
-    const preferred = ["natural", "online", "neural", "jenny", "aria", "guy", "samantha", "alex", "google us english", "google uk english", "microsoft"];
-    return voices
-      .filter((voice) => voice.lang.toLowerCase().startsWith("en"))
-      .sort((a, b) => voiceScore(b, preferred) - voiceScore(a, preferred))[0];
-  }
-
-  function voiceScore(voice, preferred) {
-    const name = voice.name.toLowerCase();
-    return preferred.reduce((score, item, index) => {
-      return name.includes(item) ? score + preferred.length - index : score;
-    }, voice.localService ? 1 : 3);
-  }
-
-  function humanizeBriefingText(briefing) {
-    return String(briefing)
-      .replace(/WarWind briefing\./, "WarWind briefing.")
-      .replace(/\. Highest threat:/, ".  Highest threat:")
-      .replace(/\. Lowest tracked threat:/, ".  Lowest tracked threat:")
-      .replace(/, /g, ", ");
-  }
-
   async function speakBriefing() {
     state.soundEnabled = true;
     updateSoundButtons(true);
@@ -979,14 +632,11 @@ const WarWindApp = (() => {
     toast(text("voiceReady"));
     if ("speechSynthesis" in window) {
       window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(humanizeBriefingText(briefing.briefing));
-      const voice = chooseHumanVoice(await getVoices());
-      if (voice) {
-        utterance.voice = voice;
-      }
-      utterance.rate = 0.82;
-      utterance.pitch = 1.06;
-      utterance.volume = 0.9;
+      const utterance = new SpeechSynthesisUtterance(String(briefing.briefing || ""));
+      const voices = await getVoices();
+      const englishVoice = voices.find((v) => v.lang.toLowerCase().startsWith("en"));
+      if (englishVoice) utterance.voice = englishVoice;
+      utterance.rate = 0.88;
       utterance.onend = () => updateSoundButtons(false);
       utterance.onerror = () => updateSoundButtons(false);
       window.speechSynthesis.speak(utterance);
@@ -1005,14 +655,10 @@ const WarWindApp = (() => {
   }
 
   function showPage(page) {
-    const meta = currentPageMeta(page);
+    const meta = WarWindI18n.getPageMeta(state.language, page);
     state.currentPage = page;
-    qsa(".app-page").forEach((section) => {
-      section.classList.toggle("active", section.dataset.page === page);
-    });
-    qsa(".nav-link[data-page]").forEach((button) => {
-      button.classList.toggle("active", button.dataset.page === page);
-    });
+    qsa(".app-page").forEach((section) => section.classList.toggle("active", section.dataset.page === page));
+    qsa(".nav-link[data-page]").forEach((button) => button.classList.toggle("active", button.dataset.page === page));
     qs("pageTitle").textContent = meta.title;
     qs("pageSubtitle").textContent = meta.subtitle;
     if (page === "hotspots" && map) {
@@ -1026,146 +672,60 @@ const WarWindApp = (() => {
   function setThreatDomain(domain) {
     state.currentDomain = domain;
     state.currentSeverity = "ALL";
+    state.page = 0;
+    qs("domainFilter").value = domain;
     qs("severityFilter").value = "ALL";
     showPage("threads");
-    renderThreats();
+    loadThreads();
   }
 
-  function wrapText(text, maxLength) {
-    const lines = [];
-    let line = "";
-    text.split(/\s+/).forEach((word) => {
-      if ((line + " " + word).trim().length > maxLength) {
-        if (line) {
-          lines.push(line);
+  function handleProfileImageFile(file) {
+    if (!file || !file.type.startsWith("image/")) {
+      toast("Please choose a valid image file");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        const maxDim = 256;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        const compressed = canvas.toDataURL("image/jpeg", 0.82);
+        try {
+          localStorage.setItem("warwindProfileImage", compressed);
+          state.profileImage = compressed;
+          applyProfileImage();
+          toast("Profile picture updated");
+        } catch {
+          toast("Image too large for browser storage");
         }
-        line = word;
-      } else {
-        line = `${line} ${word}`.trim();
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function bindRangeReadouts() {
+    [
+      ["severityInput", "severityVal"],
+      ["confidenceInput", "confidenceVal"],
+      ["velocityInput", "velocityVal"],
+      ["targetValueInput", "targetValueVal"],
+      ["anomalyScoreInput", "anomalyScoreVal"]
+    ].forEach(([inputId, labelId]) => {
+      const input = qs(inputId);
+      const label = qs(labelId);
+      if (input && label) {
+        label.textContent = input.value;
+        input.addEventListener("input", () => {
+          label.textContent = input.value;
+        });
       }
     });
-    if (line) {
-      lines.push(line);
-    }
-    return lines;
-  }
-
-  function escapePdfText(text) {
-    return text
-      .replace(/\\/g, "\\\\")
-      .replace(/\(/g, "\\(")
-      .replace(/\)/g, "\\)");
-  }
-
-  function pdfColor(hex) {
-    const value = hex.replace("#", "");
-    const r = parseInt(value.slice(0, 2), 16) / 255;
-    const g = parseInt(value.slice(2, 4), 16) / 255;
-    const b = parseInt(value.slice(4, 6), 16) / 255;
-    return `${r.toFixed(3)} ${g.toFixed(3)} ${b.toFixed(3)}`;
-  }
-
-  function pdfRect(x, y, width, height, color) {
-    return `${pdfColor(color)} rg ${x} ${y} ${width} ${height} re f`;
-  }
-
-  function pdfText(text, x, y, size, font = "F1", color = "#f4fbff") {
-    return `${pdfColor(color)} rg BT /${font} ${size} Tf ${x} ${y} Td (${escapePdfText(text)}) Tj ET`;
-  }
-
-  function guidancePdfPage(pageSections, pageIndex, pageCount) {
-    const commands = [
-      pdfRect(0, 0, 612, 792, "#061626"),
-      pdfRect(0, 724, 612, 68, "#0b7fd3"),
-      pdfRect(0, 714, 612, 10, "#53e2ff"),
-      pdfText("WarWind Guidance", 42, 754, 24, "F2", "#ffffff"),
-      pdfText("Strategic intelligence usage, map modes, threat review, and Java OOP study path", 42, 735, 9, "F1", "#e6f7ff")
-    ];
-    let y = 678;
-    pageSections.forEach((section, localIndex) => {
-      const globalIndex = pageIndex * 4 + localIndex + 1;
-      commands.push(pdfRect(42, y - 82, 528, 88, "#0d2a43"));
-      commands.push(pdfRect(42, y - 82, 5, 88, localIndex % 2 === 0 ? "#53e2ff" : "#a855f7"));
-      commands.push(pdfText(`${globalIndex}. ${section[0]}`, 60, y - 22, 13, "F2", "#ffffff"));
-      wrapText(section[1], 86).slice(0, 4).forEach((line, lineIndex) => {
-        commands.push(pdfText(line, 60, y - 42 - lineIndex * 13, 9, "F1", "#cfe5f4"));
-      });
-      y -= 112;
-    });
-    commands.push(pdfRect(42, 58, 528, 1, "#234d68"));
-    commands.push(pdfText("WarWind local project - University Java course review copy", 42, 38, 8, "F1", "#8fa7bd"));
-    commands.push(pdfText(`Page ${pageIndex + 1} of ${pageCount}`, 516, 38, 8, "F1", "#8fa7bd"));
-    return commands.join("\n");
-  }
-
-  function buildGuidancePdf() {
-    const pageSections = [];
-    for (let index = 0; index < guidancePdfSections.length; index += 4) {
-      pageSections.push(guidancePdfSections.slice(index, index + 4));
-    }
-
-    const objects = [];
-    const fontObjectId = 3 + pageSections.length * 2;
-    const boldFontObjectId = fontObjectId + 1;
-    const pageObjectIds = pageSections.map((_, index) => 3 + index * 2);
-    objects[1] = `<< /Type /Catalog /Pages 2 0 R >>`;
-    objects[2] = `<< /Type /Pages /Kids [${pageObjectIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pageSections.length} >>`;
-
-    pageSections.forEach((sections, index) => {
-      const pageObjectId = 3 + index * 2;
-      const contentObjectId = pageObjectId + 1;
-      const body = guidancePdfPage(sections, index, pageSections.length);
-      objects[pageObjectId] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 ${fontObjectId} 0 R /F2 ${boldFontObjectId} 0 R >> >> /Contents ${contentObjectId} 0 R >>`;
-      objects[contentObjectId] = `<< /Length ${body.length} >>\nstream\n${body}\nendstream`;
-    });
-    objects[fontObjectId] = `<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>`;
-    objects[boldFontObjectId] = `<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>`;
-
-    let pdf = "%PDF-1.4\n";
-    const offsets = [0];
-    for (let index = 1; index < objects.length; index += 1) {
-      if (!objects[index]) {
-        continue;
-      }
-      offsets[index] = pdf.length;
-      pdf += `${index} 0 obj\n${objects[index]}\nendobj\n`;
-    }
-    const startXref = pdf.length;
-    pdf += `xref\n0 ${objects.length}\n0000000000 65535 f \n`;
-    for (let index = 1; index < objects.length; index += 1) {
-      pdf += `${String(offsets[index]).padStart(10, "0")} 00000 n \n`;
-    }
-    pdf += `trailer\n<< /Size ${objects.length} /Root 1 0 R >>\nstartxref\n${startXref}\n%%EOF`;
-    return pdf;
-  }
-
-  function downloadGuidancePdf() {
-    const blob = new Blob([buildGuidancePdf()], { type: "application/pdf" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "WarWind-Guidance.pdf";
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
-    toast("Guidance PDF downloaded");
-  }
-
-  async function refreshData() {
-    const result = await WarWindApi.refreshData();
-    toast(result.message || text("dataRefreshed"));
-    await refreshAll();
-  }
-
-  function openSettings() {
-    updateAccountPanel();
-    const dialog = qs("settingsDialog");
-    if (typeof dialog.showModal === "function") {
-      dialog.showModal();
-    } else {
-      dialog.setAttribute("open", "open");
-    }
   }
 
   function wireEvents() {
@@ -1177,19 +737,21 @@ const WarWindApp = (() => {
 
     qs("loginForm").addEventListener("submit", async (event) => {
       event.preventDefault();
-      try {
-        const isRegister = state.authMode === "register";
-        const response = isRegister
-          ? await WarWindApi.register(qs("displayName").value, qs("email").value, qs("password").value)
-          : await WarWindApi.login(qs("email").value, qs("password").value);
-        rememberUser(response);
-        showApplication(response);
-        toast(isRegister ? "Account created. WarWind is ready." : "Logged in. WarWind is ready.");
-        audioPulse();
-        await refreshAll();
-      } catch (error) {
-        toast(error.message.includes("Failed to fetch") ? "Backend offline. Start Spring Boot to login." : "Login or sign up failed. Check the details.");
-      }
+      await withBusyButton(qs("authSubmit"), "Authenticating...", async () => {
+        try {
+          const isRegister = state.authMode === "register";
+          const response = isRegister
+            ? await WarWindApi.register(qs("displayName").value, qs("email").value, qs("password").value)
+            : await WarWindApi.login(qs("email").value, qs("password").value);
+          rememberUser(response);
+          showApplication(response);
+          toast(isRegister ? "Account created. WarWind is ready." : "Logged in. WarWind is ready.");
+          audioPulse(state.soundEnabled);
+          await refreshAll();
+        } catch (error) {
+          toast(error.message.includes("Failed to fetch") ? "Backend offline. Start Spring Boot to login." : "Login or sign up failed. Check credentials.");
+        }
+      });
     });
 
     qs("logoutBtn").addEventListener("click", () => {
@@ -1201,98 +763,187 @@ const WarWindApp = (() => {
       toast("Logged out");
     });
 
+    qs("connectionBadge").addEventListener("click", () => refreshAll());
     qsa(".nav-link[data-page]").forEach((button) => {
       button.addEventListener("click", () => showPage(button.dataset.page));
     });
 
-    qs("refreshBtn").addEventListener("click", refreshData);
-    qs("settingsBtn").addEventListener("click", openSettings);
+    qs("refreshBtn").addEventListener("click", () =>
+      withBusyButton(qs("refreshBtn"), "Refreshing...", async () => {
+        if (!window.confirm("Clear existing intelligence records and generate a fresh dataset?")) {
+          return;
+        }
+        const result = await WarWindApi.refreshData();
+        toast(result.message || text("dataRefreshed"));
+        await refreshAll();
+      })
+    );
+
+    qs("settingsBtn").addEventListener("click", () => {
+      updateAccountPanel();
+      const dialog = qs("settingsDialog");
+      if (typeof dialog.showModal === "function") dialog.showModal();
+      else dialog.setAttribute("open", "open");
+    });
     qs("closeSettingsBtn").addEventListener("click", () => qs("settingsDialog").close());
     qs("themeSelect").addEventListener("change", () => applyTheme(qs("themeSelect").value));
     qs("languageSelect").addEventListener("change", () => applyLanguage(qs("languageSelect").value));
-    qs("modifyDataBtn").addEventListener("click", refreshData);
     qs("profileImageBtn").addEventListener("click", () => qs("profileImageInput").click());
-    qs("profileImageInput").addEventListener("change", (event) => {
-      const file = event.target.files?.[0];
-      if (!file) {
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = () => {
-        state.profileImage = reader.result;
-        localStorage.setItem("warwindProfileImage", state.profileImage);
-        applyProfileImage();
-        toast("Profile picture updated");
-      };
-      reader.readAsDataURL(file);
+    qs("profileImageInput").addEventListener("change", (event) => handleProfileImageFile(event.target.files?.[0]));
+    qs("removeProfileImageBtn").addEventListener("click", () => {
+      localStorage.removeItem("warwindProfileImage");
+      state.profileImage = "";
+      applyProfileImage();
+      toast("Profile picture removed");
     });
 
     qsa(".metric-card[data-filter]").forEach((card) => {
       card.addEventListener("click", () => setThreatDomain(card.dataset.filter));
     });
 
+    let searchDebounce = null;
+    qs("threatSearchInput").addEventListener("input", () => {
+      window.clearTimeout(searchDebounce);
+      searchDebounce = window.setTimeout(() => {
+        state.searchQuery = qs("threatSearchInput").value;
+        state.page = 0;
+        loadThreads();
+      }, 240);
+    });
+    qs("domainFilter").addEventListener("change", () => {
+      state.currentDomain = qs("domainFilter").value;
+      state.page = 0;
+      loadThreads();
+    });
     qs("severityFilter").addEventListener("change", () => {
       state.currentSeverity = qs("severityFilter").value;
-      renderThreats();
+      state.page = 0;
+      loadThreads();
+    });
+    qs("showAllThreatsBtn").addEventListener("click", () => {
+      qs("threatSearchInput").value = "";
+      state.searchQuery = "";
+      setThreatDomain("ALL");
+    });
+    qs("prevPageBtn").addEventListener("click", () => {
+      if (state.page > 0) {
+        state.page -= 1;
+        loadThreads();
+      }
+    });
+    qs("nextPageBtn").addEventListener("click", () => {
+      state.page += 1;
+      loadThreads();
     });
 
-    qs("showAllThreatsBtn").addEventListener("click", () => setThreatDomain("ALL"));
-    qs("threatList").addEventListener("click", (event) => {
-      const button = event.target.closest("[data-detail]");
-      if (button) {
-        showThreatDetails(button.dataset.detail);
+    qs("newThreatBtn").addEventListener("click", () => qs("createThreatDialog").showModal());
+    qs("closeCreateThreatBtn").addEventListener("click", () => qs("createThreatDialog").close());
+    qs("createThreatForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      try {
+        await WarWindApi.createThreat({
+          domain: qs("newThreatDomain").value,
+          severity: qs("newThreatSeverity").value,
+          region: qs("newThreatRegion").value,
+          country: qs("newThreatCountry").value,
+          latitude: Number(qs("newThreatLat").value),
+          longitude: Number(qs("newThreatLon").value),
+          confidence: Number(qs("newThreatConfidence").value),
+          summary: qs("newThreatSummary").value
+        });
+        qs("createThreatDialog").close();
+        qs("newThreatSummary").value = "";
+        toast("Threat report created");
+        await refreshAll();
+      } catch {
+        toast("Could not save threat (check backend connection)");
       }
     });
 
+    qs("threatList").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-detail]");
+      if (button) showThreatDetails(button.dataset.detail);
+    });
     qs("closeDialogBtn").addEventListener("click", () => qs("threatDialog").close());
+
     qs("mapStyle").addEventListener("change", () => setMapStyle(qs("mapStyle").value));
     qsa("[data-map-style]").forEach((button) => {
       button.addEventListener("click", () => setMapStyle(button.dataset.mapStyle));
     });
     qs("mapDomain").addEventListener("change", renderHotspots);
     qs("mapRegion").addEventListener("change", renderHotspots);
+
     qs("briefingBtn").addEventListener("click", speakBriefing);
     qs("stopSoundBtn").addEventListener("click", stopSound);
-    qs("downloadGuidanceBtn").addEventListener("click", downloadGuidancePdf);
-    qs("predictBtn").addEventListener("click", runPrediction);
-    qs("seedBtn").addEventListener("click", async () => {
-      const result = await WarWindApi.seedDemo();
-      toast(result.message || text("demoSeeded"));
-      await refreshAll();
-    });
-    qs("simBtn").addEventListener("click", async () => {
-      const result = await WarWindApi.simulate();
-      appendLog(`SIM ${result.simulationId}: ${result.message}`);
-      toast("Simulation completed");
-      audioPulse();
-      await refreshAll();
-    });
-    qs("bulkGenerateBtn").addEventListener("click", async () => {
-      const result = await WarWindApi.bulkGenerate();
-      appendLog(`GLOBAL-GEN ${result.simulationId}: ${result.recordsGenerated} records`);
-      toast("Synthetic global data regenerated");
-      audioPulse("danger");
-      await refreshAll();
-    });
+    qs("downloadGuidanceBtn").addEventListener("click", () => WarWindPdf.downloadGuidancePdf(WarWindI18n.guidancePdfSections));
+
+    bindRangeReadouts();
+    qs("predictBtn").addEventListener("click", () => withBusyButton(qs("predictBtn"), "Scoring...", () => runAiInference("predict")));
+    qs("classifyBtn").addEventListener("click", () => withBusyButton(qs("classifyBtn"), "Classifying...", () => runAiInference("classify")));
+
+    qs("seedBtn").addEventListener("click", () =>
+      withBusyButton(qs("seedBtn"), "Seeding...", async () => {
+        const result = await WarWindApi.seedDemo();
+        toast(result.message || text("demoSeeded"));
+        await refreshAll();
+      })
+    );
+    qs("simBtn").addEventListener("click", () =>
+      withBusyButton(qs("simBtn"), "Running...", async () => {
+        const result = await WarWindApi.simulate();
+        toast(result.message || "Simulation completed");
+        audioPulse(state.soundEnabled);
+        await refreshAll();
+      })
+    );
+    qs("bulkGenerateBtn").addEventListener("click", () =>
+      withBusyButton(qs("bulkGenerateBtn"), "Launching...", async () => {
+        if (!window.confirm("Clear existing intelligence and launch Python 19K dataset generation?")) {
+          return;
+        }
+        const result = await WarWindApi.bulkGenerate();
+        toast(`Synthetic engine ${result.status}`);
+        audioPulse(state.soundEnabled, "danger");
+        renderSimulationLogs(await WarWindApi.simulationLogs());
+        if (result.status === "RUNNING") {
+          pollSimulationLogs();
+        }
+      })
+    );
     qs("mongoBtn").addEventListener("click", async () => {
       renderCollections(await WarWindApi.collections());
       toast("MongoDB telemetry refreshed");
     });
+    qs("closeMongoSampleBtn").addEventListener("click", () => qs("mongoSamplePanel").classList.add("hidden"));
   }
 
   async function init() {
+    WarWindApi.onStatusChange(updateConnectionBadge);
+    WarWindApi.onUnauthorized(() => {
+      clearUser();
+      showPublicPage("auth");
+      toast("Session expired. Please log in again.");
+    });
+
     initIcons();
     applyTheme(state.theme);
     applyLanguage(state.language);
     updateSoundButtons(false);
     wireEvents();
+
     if (WarWindApi.hasToken) {
-      showApplication(storedUser());
-      await refreshAll();
+      try {
+        await WarWindApi.me();
+        showApplication(storedUser());
+        await refreshAll();
+      } catch {
+        clearUser();
+        showPublicPage("opening");
+      }
     } else {
       showPublicPage("opening");
     }
-    window.setTimeout(() => qs("loadingScreen").classList.add("hidden"), 550);
+    window.setTimeout(() => qs("loadingScreen").classList.add("hidden"), 350);
   }
 
   return { init };

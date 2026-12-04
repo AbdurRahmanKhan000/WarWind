@@ -5,13 +5,15 @@ $Backend = Join-Path $ProjectRoot "backend"
 $Frontend = Join-Path $ProjectRoot "frontend\index.html"
 $Logs = Join-Path $ProjectRoot "logs"
 $BundledMaven = "F:\IntelliJ IDEA 2025.2.1\plugins\maven\lib\maven3\bin\mvn.cmd"
+$BackendUrl = "http://localhost:8081"
 
 New-Item -ItemType Directory -Force -Path $Logs | Out-Null
 
 function Test-WarWindBackend {
     try {
-        $response = Invoke-WebRequest -Uri "http://localhost:8080/api/health" -UseBasicParsing -TimeoutSec 2
-        return $response.StatusCode -eq 200
+        $response = Invoke-WebRequest -Uri "$BackendUrl/api/health" -UseBasicParsing -TimeoutSec 2
+        $body = $response.Content | ConvertFrom-Json
+        return $response.StatusCode -eq 200 -and $body.service -eq "WarWind Backend"
     } catch {
         return $false
     }
@@ -43,7 +45,7 @@ if (-not (Test-WarWindBackend)) {
 
 if (Test-WarWindBackend) {
     Start-Process -FilePath $Frontend
-    Write-Host "WarWind is running at http://localhost:8080"
+    Write-Host "WarWind backend is running at $BackendUrl"
     Write-Host "Frontend opened: $Frontend"
 } else {
     Write-Host "Backend did not become ready. Check logs:"
@@ -51,4 +53,3 @@ if (Test-WarWindBackend) {
     Write-Host (Join-Path $Logs "backend.err.log")
     exit 1
 }
-

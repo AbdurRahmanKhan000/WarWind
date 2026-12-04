@@ -81,6 +81,18 @@ def train_models(input_dir: Path, model_dir: Path) -> dict[str, Any]:
     return metrics
 
 
+def _normalize_severity(severity: float) -> float:
+    if severity <= 4:
+        return max(1.0, float(severity))
+    if severity >= 84:
+        return 4.0
+    if severity >= 66:
+        return 3.0
+    if severity >= 38:
+        return 2.0
+    return 1.0
+
+
 def predict(model_dir: Path, severity: float, confidence: float, target_value: float, velocity: float, anomaly_score: float) -> dict[str, Any]:
     classifier_path = model_dir / "threat_classifier.joblib"
     regressor_path = model_dir / "strategic_risk_regressor.joblib"
@@ -89,7 +101,7 @@ def predict(model_dir: Path, severity: float, confidence: float, target_value: f
         raise FileNotFoundError("Models are missing. Run `python -m engine.main train` first.")
 
     row = pd.DataFrame([{
-        "severity_numeric": severity,
+        "severity_numeric": _normalize_severity(severity),
         "confidence": confidence,
         "target_value": target_value,
         "velocity": velocity,
