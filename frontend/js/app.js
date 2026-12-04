@@ -36,10 +36,10 @@ const WarWindApp = (() => {
   };
 
   const domainPalette = {
-    MILITARY: "#ff3158",
-    CYBER: "#2676ff",
+    MILITARY: "#f43f5e",
+    CYBER: "#38bdf8",
     ECONOMIC: "#a855f7",
-    MULTI_DOMAIN: "#53e2ff"
+    MULTI_DOMAIN: "#2dd4bf"
   };
 
   const tileLayers = {
@@ -273,7 +273,12 @@ const WarWindApp = (() => {
       qs("warMap").innerHTML = "<div class='prediction-output'>Leaflet is unavailable. Hotspots are still available in Threat Threads.</div>";
       return;
     }
-    map = L.map("warMap", { zoomControl: true, attributionControl: true }).setView([31.5, 50], 4);
+    map = L.map("warMap", {
+      zoomControl: true,
+      attributionControl: true,
+      worldCopyJump: true,
+      minZoom: 2
+    }).setView([20, 12], 2);
     setMapStyle("intelligence");
     hotspotLayer = L.layerGroup().addTo(map);
   }
@@ -355,37 +360,58 @@ const WarWindApp = (() => {
     );
     hotspotLayer.clearLayers();
     const bounds = [];
+    const regionSet = new Set();
+    let criticalCount = 0;
+
     points.forEach((point) => {
       const color = domainPalette[point.domain] || domainPalette.MULTI_DOMAIN;
-      const size = Math.max(18, Math.min(34, 18 + Number(point.riskScore || 0) / 6));
+      const isCritical = point.severity === "CRITICAL";
+      if (isCritical) criticalCount += 1;
+      if (point.region) regionSet.add(point.region);
+      const size = Math.max(12, Math.min(24, 10 + Number(point.riskScore || 0) / 7));
       const coords = [Number(point.latitude), Number(point.longitude)];
       const marker = L.marker(coords, {
         icon: L.divIcon({
           className: "warwind-div-icon",
-          html: `<span class="hotspot-marker domain-${escapeHtml(String(point.domain || "multi").toLowerCase())}" style="--marker-color:${color};--marker-size:${size}px"></span>`,
-          iconSize: [size + 22, size + 22],
-          iconAnchor: [(size + 22) / 2, (size + 22) / 2]
+          html: `<span class="hotspot-marker ${isCritical ? "is-critical" : ""} domain-${escapeHtml(String(point.domain || "multi").toLowerCase())}" style="--marker-color:${color};--marker-size:${size}px"></span>`,
+          iconSize: [size + 18, size + 18],
+          iconAnchor: [(size + 18) / 2, (size + 18) / 2]
         })
       }).addTo(hotspotLayer);
 
       const popupNode = document.createElement("div");
+      popupNode.className = "warwind-popup-card";
       popupNode.innerHTML = `
-        <strong>${escapeHtml(point.label || point.eventCode)}</strong>
-        <span>${escapeHtml(point.domain)} / ${escapeHtml(point.severity)} / risk ${escapeHtml(point.riskScore)}</span>
+        <div class="popup-head">
+          <strong>${escapeHtml(point.country || point.label || point.eventCode)}</strong>
+          <span class="severity-pill severity-${escapeHtml(String(point.severity || "low").toLowerCase())}">${escapeHtml(point.severity)}</span>
+        </div>
+        <div class="popup-meta">${escapeHtml(point.domain)} · ${escapeHtml(point.region)} · Risk ${escapeHtml(point.riskScore)}</div>
         <small>${escapeHtml(point.summary)}</small>
       `;
       const detailBtn = document.createElement("button");
       detailBtn.type = "button";
       detailBtn.className = "ghost-button compact";
-      detailBtn.style.marginTop = "6px";
+      detailBtn.style.marginTop = "8px";
       detailBtn.textContent = "Inspect Threat";
       detailBtn.addEventListener("click", () => showThreatDetails(point.eventCode));
       popupNode.appendChild(detailBtn);
-      marker.bindPopup(popupNode, { className: "warwind-popup" });
+      marker.bindPopup(popupNode, { className: "warwind-popup", maxWidth: 290 });
       bounds.push(coords);
     });
+
+    if (qs("mapVisibleCount")) {
+      qs("mapVisibleCount").textContent = points.length.toLocaleString();
+      qs("mapCriticalCount").textContent = criticalCount.toLocaleString();
+      qs("mapRegionCount").textContent = regionSet.size.toLocaleString();
+    }
+
     if (bounds.length && qs("page-hotspots").classList.contains("active")) {
-      map.fitBounds(bounds, { padding: [32, 32], maxZoom: 5 });
+      if (region === "ALL" && domain === "ALL") {
+        map.setView([20, 12], 2);
+      } else {
+        map.fitBounds(bounds, { padding: [36, 36], maxZoom: 5 });
+      }
     }
   }
 
@@ -872,6 +898,14 @@ const WarWindApp = (() => {
     });
     qs("mapDomain").addEventListener("change", renderHotspots);
     qs("mapRegion").addEventListener("change", renderHotspots);
+    if (qs("fitWorldBtn")) {
+      qs("fitWorldBtn").addEventListener("click", () => {
+        qs("mapDomain").value = "ALL";
+        qs("mapRegion").value = "ALL";
+        renderHotspots();
+        if (map) map.setView([20, 12], 2);
+      });
+    }
 
     qs("briefingBtn").addEventListener("click", speakBriefing);
     qs("stopSoundBtn").addEventListener("click", stopSound);

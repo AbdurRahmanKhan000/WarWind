@@ -345,43 +345,83 @@ public class IntelligenceServiceImpl implements IntelligenceService {
 
     private MilitaryIntelligenceRecord military(int index, String runCode, Location location) {
         MilitaryIntelligenceRecord record = new MilitaryIntelligenceRecord();
-        base(record, "MIL-GLOBAL-" + runCode + "-" + String.format("%05d", index + 1), location);
-        record.setUnitType(pick("armored brigade", "naval patrol group", "air defense battery", "logistics convoy", "drone squadron"));
-        record.setMovementType(pick("forward deployment", "border reinforcement", "rapid mobilization", "exercise surge", "maritime pressure", "airspace probing"));
-        record.setForceSize(600 + random.nextInt(7400));
+        base(record, "MIL-" + runCode + "-" + String.format("%05d", index + 1), location);
+        record.setUnitType(pick(
+                "3rd Mechanized Brigade", "Maritime Task Group", "SAM Air-Defense Battery",
+                "Heavy Logistics Column", "ISR Drone Squadron", "Electronic Warfare Detachment",
+                "Amphibious Readiness Unit", "Mobile Artillery Battalion"));
+        record.setMovementType(pick(
+                "forward railhead deployment", "border sector reinforcement", "rapid readiness mobilization",
+                "live-fire exercise surge", "maritime corridor patrol", "airspace ADIZ probing",
+                "GPS/RF jamming sweep", "nighttime armor dispersal"));
+        record.setForceSize(600 + random.nextInt(8400));
         record.setPosture(pick("monitoring", "escalating", "defensive", "probing", "mobilizing"));
-        record.setEquipmentSignature(pick("tracked armor and mobile radar", "amphibious assets", "SAM launchers", "supply columns", "drone overwatch", "mobile artillery"));
-        record.setSummary(record.getUnitType() + " reports " + record.getMovementType() + " near a strategic corridor in " + record.getCountry() + ".");
-        record.setTags(List.of("military", "movement", "hotspot"));
+        record.setEquipmentSignature(pick(
+                "tracked armor, counter-battery radar", "guided-missile frigates & patrol craft",
+                "long-range SAM launchers & EW vans", "fuel/ammunition supply columns",
+                "tactical UAVs & SATCOM relays", "self-propelled 155mm howitzers"));
+        String template = pick(
+                "%s detected conducting %s in %s (%s) with %s.",
+                "Satellite imagery confirms %s executing %s near %s in %s; signature: %s.",
+                "SIGINT/HUMINT reports %s posture shift (%s) across %s, %s involving %s.");
+        record.setSummary(String.format(template,
+                record.getUnitType(), record.getMovementType(), record.getRegion(),
+                record.getCountry(), record.getEquipmentSignature()));
+        record.setTags(List.of("military", record.getPosture(), "global-intel"));
         record.setRiskScore(riskScoringEngine.score(record));
         return record;
     }
 
     private CybersecurityRecord cyber(int index, String runCode, Location location) {
         CybersecurityRecord record = new CybersecurityRecord();
-        base(record, "CYB-GLOBAL-" + runCode + "-" + String.format("%05d", index + 1), location);
-        record.setAttackVector(pick("phishing", "credential stuffing", "supply-chain intrusion", "ransomware staging", "wiper staging", "credential replay", "DDoS swarm", "zero-day probing"));
-        record.setActor(pick("state-aligned intrusion set", "criminal affiliate", "hacktivist cell", "unknown advanced actor", "regional cyber proxy"));
-        record.setTargetSector(pick("energy", "finance", "telecom", "defense logistics", "healthcare", "transport", "public sector"));
-        record.setIndicators(List.of("198.51.100." + (10 + index % 200), "global-signal-" + runCode.toLowerCase(Locale.ROOT) + "-" + index + ".warwind.local"));
-        record.setBlocked(index % 3 == 0);
-        record.setDataSensitivity(35 + random.nextDouble() * 65);
-        record.setSummary("Cyber campaign using " + record.getAttackVector() + " pressure against " + record.getTargetSector() + " in " + record.getCountry() + ".");
-        record.setTags(List.of("cyber", "ioc", "defense"));
+        base(record, "CYB-" + runCode + "-" + String.format("%05d", index + 1), location);
+        record.setAttackVector(pick(
+                "zero-day VPN exploitation", "ICS/SCADA Modbus probing", "BGP route hijacking",
+                "spear-phishing with LNK payload", "supply-chain dependency poisoning",
+                "ransomware pre-staging", "DNS tunneling exfiltration", "DDoS botnet amplification"));
+        record.setActor(pick(
+                "APT-41 / Brass Typhoon", "Sandworm-linked cluster", "UNC-3944 intrusion group",
+                "Volt-aligned proxy cell", "Lazarus financial unit", "BlackCat-affiliated operators"));
+        record.setTargetSector(pick(
+                "power grid & energy", "central banking & SWIFT", "5G telecom backbone",
+                "defense logistics", "maritime port authority", "aviation & ATC", "national healthcare"));
+        record.setIndicators(List.of(
+                "198.51.100." + (10 + random.nextInt(230)),
+                "c2-" + runCode.toLowerCase(Locale.ROOT) + "-" + (100 + index) + ".telemetry-sync.net"));
+        record.setBlocked(random.nextDouble() < 0.36);
+        record.setDataSensitivity(38 + random.nextDouble() * 62);
+        String template = pick(
+                "%s attributed to %s targeting %s infrastructure in %s (%s).",
+                "SOC telemetry flagged %s by %s against %s operators in %s, %s.",
+                "Active %s campaign linked to %s detected in %s sector across %s (%s).");
+        record.setSummary(String.format(template,
+                record.getAttackVector(), record.getActor(), record.getTargetSector(),
+                record.getCountry(), record.isBlocked() ? "partially contained" : "uncontained"));
+        record.setTags(List.of("cyber", "ioc", record.isBlocked() ? "mitigated" : "active"));
         record.setRiskScore(riskScoringEngine.score(record));
         return record;
     }
 
     private EconomicRecord economic(int index, String runCode, Location location) {
         EconomicRecord record = new EconomicRecord();
-        base(record, "ECO-GLOBAL-" + runCode + "-" + String.format("%05d", index + 1), location);
-        record.setIndicator(pick("currency pressure", "energy shock", "food price volatility", "shipping disruption", "insurance spike", "export restriction", "debt rollover risk"));
-        record.setMarket(pick("energy", "grain", "semiconductors", "shipping", "finance", "rare earths", "defense materials"));
-        record.setInflationDelta(-1.5 + random.nextDouble() * 8);
-        record.setCurrencyPressure(20 + random.nextDouble() * 75);
-        record.setSupplyChainStress(25 + random.nextDouble() * 70);
-        record.setSummary(record.getIndicator() + " creates elevated strategic exposure in " + record.getMarket() + " for " + record.getCountry() + ".");
-        record.setTags(List.of("economic", "risk", "market"));
+        base(record, "ECO-" + runCode + "-" + String.format("%05d", index + 1), location);
+        record.setIndicator(pick(
+                "sovereign FX reserve stress", "maritime war-risk insurance spike", "LNG & crude tanker rerouting",
+                "semiconductor export curb", "port container bottleneck", "grain corridor tariff shock",
+                "critical mineral supply squeeze"));
+        record.setMarket(pick(
+                "energy & LNG", "grain & agri-futures", "semiconductors",
+                "maritime shipping", "sovereign FX", "rare earths", "defense aerospace"));
+        record.setInflationDelta(-1.2 + random.nextDouble() * 8.5);
+        record.setCurrencyPressure(22 + random.nextDouble() * 75);
+        record.setSupplyChainStress(28 + random.nextDouble() * 70);
+        String template = pick(
+                "%s is driving acute volatility in %s markets across %s (%s).",
+                "Macro risk alert: %s impacting %s supply chains in %s, %s.",
+                "Trade desk reports %s disrupting %s flows with elevated exposure for %s (%s).");
+        record.setSummary(String.format(template,
+                record.getIndicator(), record.getMarket(), record.getCountry(), record.getRegion()));
+        record.setTags(List.of("economic", "macro-risk", "supply-chain"));
         record.setRiskScore(riskScoringEngine.score(record));
         return record;
     }

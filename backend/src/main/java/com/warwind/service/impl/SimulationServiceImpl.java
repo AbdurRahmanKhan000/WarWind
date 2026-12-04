@@ -46,7 +46,7 @@ public class SimulationServiceImpl implements SimulationService {
     @Override
     public SimulationResponse startSimulation(SimulationRequest request, String operator) {
         Map<String, Integer> generatedCounts = request.storeInMongo()
-                ? intelligenceService.resetAndSeedDemoData(Math.max(3, request.batchSize() / 3))
+                ? intelligenceService.resetAndSeedDemoData(Math.max(30, request.batchSize() / 3))
                 : Map.of("generated", 0);
         int generated = generatedCounts.get("generated");
         SimulationLog log = base(request.mode(), operator);

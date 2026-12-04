@@ -42,7 +42,7 @@ public class DataInitializer implements CommandLineRunner {
         }
 
         if (militaryRepository.count() == 0) {
-            intelligenceService.seedDemoData(8);
+            intelligenceService.seedDemoData(35);
         }
     }
 }

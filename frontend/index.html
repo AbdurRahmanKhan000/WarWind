@@ -295,7 +295,13 @@
               <select id="mapRegion" aria-label="Map region">
                 <option value="ALL">All regions</option>
               </select>
+              <button class="ghost-button compact" id="fitWorldBtn" type="button">World View</button>
             </div>
+          </div>
+          <div class="map-stats-bar" id="mapStatsBar">
+            <span><strong id="mapVisibleCount">0</strong> active markers</span>
+            <span><strong id="mapCriticalCount">0</strong> critical</span>
+            <span><strong id="mapRegionCount">0</strong> regions</span>
           </div>
           <div class="map-stage">
             <div id="warMap"></div>
@@ -433,9 +439,9 @@
       <section class="settings-section">
         <h3 id="themeTitle">Theme</h3>
         <select id="themeSelect" aria-label="Theme">
-          <option value="blue">Blue</option>
-          <option value="black">Black</option>
-          <option value="bright">Bright</option>
+          <option value="blue">Tactical Slate</option>
+          <option value="black">Obsidian Black</option>
+          <option value="bright">Daylight Slate</option>
         </select>
       </section>
       <section class="settings-section">

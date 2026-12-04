@@ -4,36 +4,9 @@ const WarWindCharts = (() => {
   let severityChart;
 
   const domainColors = {
-    military: "#ff3158",
-    cyber: "#2676ff",
+    military: "#f43f5e",
+    cyber: "#38bdf8",
     economic: "#a855f7"
-  };
-
-  const emptyStatePlugin = {
-    id: "warwindEmptyState",
-    afterDraw(chart, _args, options) {
-      const datasets = chart.data.datasets || [];
-      const hasVisibleData = datasets.some((dataset) =>
-        (dataset.data || []).some((value) => Number(value) > 0)
-      );
-      if (hasVisibleData || !chart.chartArea) {
-        return;
-      }
-
-      const { ctx, chartArea } = chart;
-      ctx.save();
-      ctx.fillStyle = chartTextColor();
-      ctx.globalAlpha = 0.72;
-      ctx.font = "700 14px Inter, sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(
-        options.message || "No chart data yet",
-        (chartArea.left + chartArea.right) / 2,
-        (chartArea.top + chartArea.bottom) / 2
-      );
-      ctx.restore();
-    }
   };
 
   function hasChart() {
@@ -46,248 +19,15 @@ const WarWindCharts = (() => {
   }
 
   function chartTextColor() {
-    return cssColor("--text", "#f4fbff");
+    return cssColor("--text", "#f1f5f9");
   }
 
   function chartMutedColor() {
-    return cssColor("--muted", "#bdd4e6");
+    return cssColor("--muted", "#94a3b8");
   }
 
   function chartGridColor() {
-    return cssColor("--line", "rgba(154, 221, 255, 0.26)");
-  }
-
-  function rgba(hex, alpha) {
-    const value = hex.replace("#", "");
-    const r = parseInt(value.slice(0, 2), 16);
-    const g = parseInt(value.slice(2, 4), 16);
-    const b = parseInt(value.slice(4, 6), 16);
-    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-  }
-
-  function lineGradient(ctx, color) {
-    const parentHeight = ctx.canvas.parentElement?.clientHeight || 320;
-    const gradient = ctx.createLinearGradient(0, 0, 0, parentHeight);
-    gradient.addColorStop(0, rgba(color, 0.24));
-    gradient.addColorStop(1, rgba(color, 0.03));
-    return gradient;
-  }
-
-  function chartDataPlugin() {
-    return [emptyStatePlugin];
-  }
-
-  function prepareCanvas(canvas) {
-    const rect = canvas.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const width = Math.max(1, rect.width);
-    const height = Math.max(1, rect.height);
-    canvas.width = Math.floor(width * dpr);
-    canvas.height = Math.floor(height * dpr);
-    const ctx = canvas.getContext("2d");
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, width, height);
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    return { ctx, width, height };
-  }
-
-  function drawEmpty(ctx, width, height, message) {
-    ctx.save();
-    ctx.fillStyle = chartTextColor();
-    ctx.globalAlpha = 0.72;
-    ctx.font = "700 14px Inter, sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(message, width / 2, height / 2);
-    ctx.restore();
-  }
-
-  function drawLegend(ctx, items, x, y) {
-    ctx.save();
-    ctx.font = "700 12px Inter, sans-serif";
-    ctx.textAlign = "left";
-    ctx.textBaseline = "middle";
-    let cursor = x;
-    items.forEach((item) => {
-      ctx.fillStyle = item.color;
-      ctx.beginPath();
-      ctx.arc(cursor + 5, y, 5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = chartMutedColor();
-      ctx.fillText(item.label, cursor + 15, y);
-      cursor += ctx.measureText(item.label).width + 40;
-    });
-    ctx.restore();
-  }
-
-  function drawGrid(ctx, area, maxValue, horizontal = true) {
-    const steps = 4;
-    ctx.save();
-    ctx.strokeStyle = chartGridColor();
-    ctx.globalAlpha = 0.58;
-    ctx.lineWidth = 1;
-    ctx.fillStyle = chartMutedColor();
-    ctx.font = "600 11px Inter, sans-serif";
-    ctx.textBaseline = "middle";
-    for (let index = 0; index <= steps; index += 1) {
-      const value = Math.round((maxValue / steps) * index);
-      if (horizontal) {
-        const y = area.bottom - (area.height * index) / steps;
-        ctx.beginPath();
-        ctx.moveTo(area.left, y);
-        ctx.lineTo(area.right, y);
-        ctx.stroke();
-        ctx.textAlign = "right";
-        ctx.fillText(formatNumber(value), area.left - 10, y);
-      } else {
-        const x = area.left + (area.width * index) / steps;
-        ctx.beginPath();
-        ctx.moveTo(x, area.top);
-        ctx.lineTo(x, area.bottom);
-        ctx.stroke();
-        ctx.textAlign = "center";
-        ctx.fillText(formatNumber(value), x, area.bottom + 18);
-      }
-    }
-    ctx.restore();
-  }
-
-  function drawLine(ctx, area, labels, data, color, maxValue) {
-    if (!data.length) {
-      return;
-    }
-    const xFor = (index) => area.left + (area.width * index) / Math.max(1, data.length - 1);
-    const yFor = (value) => area.bottom - (area.height * safeNumber(value)) / maxValue;
-
-    ctx.save();
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    data.forEach((value, index) => {
-      const x = xFor(index);
-      const y = yFor(value);
-      if (index === 0) {
-        ctx.moveTo(x, y);
-      } else {
-        ctx.lineTo(x, y);
-      }
-    });
-    ctx.stroke();
-
-    ctx.fillStyle = color;
-    data.forEach((value, index) => {
-      ctx.beginPath();
-      ctx.arc(xFor(index), yFor(value), 4, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-    });
-
-    ctx.fillStyle = chartMutedColor();
-    ctx.font = "700 11px Inter, sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "top";
-    labels.forEach((label, index) => {
-      ctx.fillText(label, xFor(index), area.bottom + 12);
-    });
-    ctx.restore();
-  }
-
-  function renderFallbackTimeline(canvas, points = []) {
-    const { ctx, width, height } = prepareCanvas(canvas);
-    const datasets = [
-      { label: "Military", data: points.map((point) => point.military), color: domainColors.military },
-      { label: "Cyber", data: points.map((point) => point.cyber), color: domainColors.cyber },
-      { label: "Economic", data: points.map((point) => point.economic), color: domainColors.economic }
-    ];
-    const maxValue = Math.max(1, ...datasets.flatMap((dataset) => dataset.data.map(safeNumber))) + 2;
-    if (!points.length || maxValue <= 2) {
-      drawEmpty(ctx, width, height, "No timeline data yet");
-      return;
-    }
-    const area = { left: 52, right: width - 18, top: 46, bottom: height - 42 };
-    area.width = area.right - area.left;
-    area.height = area.bottom - area.top;
-    drawLegend(ctx, datasets, area.left, 18);
-    drawGrid(ctx, area, maxValue, true);
-    datasets.forEach((dataset) => drawLine(ctx, area, points.map((point) => point.label), dataset.data, dataset.color, maxValue));
-  }
-
-  function renderFallbackDomain(canvas, counts = {}) {
-    const { ctx, width, height } = prepareCanvas(canvas);
-    const values = [
-      { label: "Military", value: safeNumber(counts.military), color: domainColors.military },
-      { label: "Cyber", value: safeNumber(counts.cyber), color: domainColors.cyber },
-      { label: "Economic", value: safeNumber(counts.economic), color: domainColors.economic }
-    ];
-    const total = values.reduce((sum, item) => sum + item.value, 0);
-    if (!total) {
-      drawEmpty(ctx, width, height, "No domain data yet");
-      return;
-    }
-    const radius = Math.min(width, height) * 0.28;
-    const centerX = width / 2;
-    const centerY = height / 2 - 8;
-    let start = -Math.PI / 2;
-    ctx.save();
-    values.forEach((item) => {
-      const slice = (item.value / total) * Math.PI * 2;
-      ctx.beginPath();
-      ctx.strokeStyle = item.color;
-      ctx.lineWidth = Math.max(28, radius * 0.34);
-      ctx.arc(centerX, centerY, radius, start, start + slice);
-      ctx.stroke();
-      start += slice;
-    });
-    ctx.fillStyle = chartTextColor();
-    ctx.font = "800 24px Inter, sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(formatNumber(total), centerX, centerY - 4);
-    ctx.fillStyle = chartMutedColor();
-    ctx.font = "700 11px Inter, sans-serif";
-    ctx.fillText("total signals", centerX, centerY + 20);
-    ctx.restore();
-    drawLegend(ctx, values, 24, height - 24);
-  }
-
-  function renderFallbackSeverity(canvas, threats = []) {
-    const { ctx, width, height } = prepareCanvas(canvas);
-    const values = [
-      { label: "Critical", value: threats.filter((threat) => threat.severity === "CRITICAL").length, color: "#ff3158" },
-      { label: "High", value: threats.filter((threat) => threat.severity === "HIGH").length, color: "#ffc45c" },
-      { label: "Medium", value: threats.filter((threat) => threat.severity === "MEDIUM").length, color: "#2676ff" },
-      { label: "Low", value: threats.filter((threat) => threat.severity === "LOW").length, color: "#58eaa4" }
-    ];
-    const maxValue = Math.max(1, ...values.map((item) => item.value)) + 1;
-    if (!values.some((item) => item.value > 0)) {
-      drawEmpty(ctx, width, height, "No severity data yet");
-      return;
-    }
-    const area = { left: 52, right: width - 18, top: 34, bottom: height - 48 };
-    area.width = area.right - area.left;
-    area.height = area.bottom - area.top;
-    drawGrid(ctx, area, maxValue, true);
-    const slot = area.width / values.length;
-    ctx.save();
-    values.forEach((item, index) => {
-      const barWidth = Math.min(58, slot * 0.58);
-      const x = area.left + slot * index + (slot - barWidth) / 2;
-      const barHeight = (area.height * item.value) / maxValue;
-      const y = area.bottom - barHeight;
-      ctx.fillStyle = item.color;
-      ctx.fillRect(x, y, barWidth, Math.max(2, barHeight));
-      ctx.fillStyle = chartTextColor();
-      ctx.font = "800 12px Inter, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(formatNumber(item.value), x + barWidth / 2, y - 10);
-      ctx.fillStyle = chartMutedColor();
-      ctx.font = "700 11px Inter, sans-serif";
-      ctx.fillText(item.label, x + barWidth / 2, area.bottom + 22);
-    });
-    ctx.restore();
+    return cssColor("--line", "rgba(148, 163, 184, 0.14)");
   }
 
   function safeNumber(value) {
@@ -298,73 +38,196 @@ const WarWindCharts = (() => {
     return safeNumber(value).toLocaleString();
   }
 
+  function rgba(hex, alpha) {
+    const clean = hex.replace("#", "");
+    const r = parseInt(clean.slice(0, 2), 16);
+    const g = parseInt(clean.slice(2, 4), 16);
+    const b = parseInt(clean.slice(4, 6), 16);
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+
+  function areaGradient(ctx, color) {
+    const height = ctx.canvas.parentElement?.clientHeight || 300;
+    const gradient = ctx.createLinearGradient(0, 0, 0, height);
+    gradient.addColorStop(0, rgba(color, 0.28));
+    gradient.addColorStop(0.75, rgba(color, 0.05));
+    gradient.addColorStop(1, rgba(color, 0.0));
+    return gradient;
+  }
+
+  const emptyStatePlugin = {
+    id: "warwindEmptyState",
+    afterDraw(chart, _args, options) {
+      const datasets = chart.data.datasets || [];
+      const hasData = datasets.some((ds) => (ds.data || []).some((v) => Number(v) > 0));
+      if (hasData || !chart.chartArea) return;
+      const { ctx, chartArea } = chart;
+      ctx.save();
+      ctx.fillStyle = chartMutedColor();
+      ctx.font = "600 13px Inter, system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(
+        options.message || "No telemetry available",
+        (chartArea.left + chartArea.right) / 2,
+        (chartArea.top + chartArea.bottom) / 2
+      );
+      ctx.restore();
+    }
+  };
+
+  const doughnutCenterPlugin = {
+    id: "warwindDoughnutCenter",
+    afterDraw(chart) {
+      if (chart.config.type !== "doughnut" || !chart.chartArea) return;
+      const total = (chart.data.datasets[0]?.data || []).reduce((sum, v) => sum + safeNumber(v), 0);
+      if (!total) return;
+      const { ctx, chartArea } = chart;
+      const cx = (chartArea.left + chartArea.right) / 2;
+      const cy = (chartArea.top + chartArea.bottom) / 2;
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = chartTextColor();
+      ctx.font = "800 22px Inter, system-ui, sans-serif";
+      ctx.fillText(formatNumber(total), cx, cy - 8);
+      ctx.fillStyle = chartMutedColor();
+      ctx.font = "700 10px Inter, system-ui, sans-serif";
+      ctx.fillText("SIGNALS", cx, cy + 12);
+      ctx.restore();
+    }
+  };
+
+  function tooltipConfig() {
+    return {
+      backgroundColor: "rgba(9, 14, 23, 0.96)",
+      borderColor: "rgba(56, 189, 248, 0.35)",
+      borderWidth: 1,
+      titleColor: "#f8fafc",
+      bodyColor: "#cbd5e1",
+      cornerRadius: 8,
+      padding: 10,
+      boxPadding: 5,
+      usePointStyle: true,
+      callbacks: {
+        label(context) {
+          const val = typeof context.parsed === "number" ? context.parsed : context.parsed?.y;
+          const label = context.dataset.label || context.label || "Value";
+          return ` ${label}: ${formatNumber(val)}`;
+        }
+      }
+    };
+  }
+
+  function legendConfig(position = "top") {
+    return {
+      position,
+      align: "end",
+      labels: {
+        color: chartMutedColor(),
+        usePointStyle: true,
+        pointStyle: "circle",
+        boxWidth: 7,
+        boxHeight: 7,
+        padding: 16,
+        font: { size: 11, weight: "600", family: "Inter, system-ui, sans-serif" }
+      }
+    };
+  }
+
   function renderTimeline(points = []) {
     const canvas = document.getElementById("timelineChart");
-    if (!canvas) {
-      return;
-    }
-    if (!hasChart()) {
-      renderFallbackTimeline(canvas, points);
-      return;
-    }
+    if (!canvas || !hasChart()) return;
     const ctx = canvas.getContext("2d");
-    if (timelineChart) {
-      timelineChart.destroy();
-    }
+    if (timelineChart) timelineChart.destroy();
+
+    const makeSeries = (label, key, color) => ({
+      label,
+      data: points.map((p) => safeNumber(p[key])),
+      borderColor: color,
+      backgroundColor: areaGradient(ctx, color),
+      pointBackgroundColor: color,
+      pointBorderColor: cssColor("--bg-deep", "#070b12"),
+      pointBorderWidth: 2,
+      pointRadius: 3.5,
+      pointHoverRadius: 6,
+      borderWidth: 2.25,
+      tension: 0.38,
+      fill: true
+    });
+
     timelineChart = new Chart(ctx, {
       type: "line",
       data: {
-        labels: points.map((point) => point.label),
+        labels: points.map((p) => p.label),
         datasets: [
-          lineDataset("Military", points.map((point) => point.military), domainColors.military, ctx),
-          lineDataset("Cyber", points.map((point) => point.cyber), domainColors.cyber, ctx),
-          lineDataset("Economic", points.map((point) => point.economic), domainColors.economic, ctx)
+          makeSeries("Military", "military", domainColors.military),
+          makeSeries("Cyber", "cyber", domainColors.cyber),
+          makeSeries("Economic", "economic", domainColors.economic)
         ]
       },
-      plugins: chartDataPlugin(),
-      options: chartOptions({
-        emptyMessage: "No timeline data yet",
-        yTitle: "Signals",
-        xTitle: "Time"
-      })
+      plugins: [emptyStatePlugin],
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+        interaction: { intersect: false, mode: "index" },
+        plugins: {
+          legend: legendConfig("top"),
+          tooltip: tooltipConfig(),
+          warwindEmptyState: { message: "No timeline signals yet" }
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            border: { color: chartGridColor() },
+            ticks: { color: chartMutedColor(), font: { size: 11, weight: "600" } }
+          },
+          y: {
+            beginAtZero: true,
+            border: { display: false },
+            grid: { color: chartGridColor(), tickLength: 0 },
+            ticks: {
+              color: chartMutedColor(),
+              precision: 0,
+              font: { size: 11, weight: "600" },
+              callback: (v) => (Number.isInteger(Number(v)) ? formatNumber(v) : "")
+            }
+          }
+        }
+      }
     });
   }
 
   function renderDomain(counts = {}) {
     const canvas = document.getElementById("domainChart");
-    if (!canvas) {
-      return;
-    }
-    if (!hasChart()) {
-      renderFallbackDomain(canvas, counts);
-      return;
-    }
-    if (domainChart) {
-      domainChart.destroy();
-    }
+    if (!canvas || !hasChart()) return;
+    if (domainChart) domainChart.destroy();
+
     domainChart = new Chart(canvas.getContext("2d"), {
       type: "doughnut",
       data: {
         labels: ["Military", "Cyber", "Economic"],
         datasets: [{
-          data: [counts.military || 0, counts.cyber || 0, counts.economic || 0],
+          data: [safeNumber(counts.military), safeNumber(counts.cyber), safeNumber(counts.economic)],
           backgroundColor: [domainColors.military, domainColors.cyber, domainColors.economic],
-          borderColor: "rgba(255,255,255,0.16)",
-          borderWidth: 2,
-          hoverOffset: 8
+          borderColor: cssColor("--bg", "#0b111c"),
+          borderWidth: 3,
+          borderRadius: 5,
+          hoverOffset: 6
         }]
       },
-      plugins: chartDataPlugin(),
+      plugins: [emptyStatePlugin, doughnutCenterPlugin],
       options: {
         responsive: true,
         maintainAspectRatio: false,
         devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
-        cutout: "62%",
-        layout: { padding: 10 },
+        cutout: "74%",
+        layout: { padding: 8 },
         plugins: {
-          legend: legendOptions("bottom"),
-          tooltip: tooltipOptions(),
-          warwindEmptyState: { message: "No domain data yet" }
+          legend: { ...legendConfig("bottom"), align: "center" },
+          tooltip: tooltipConfig(),
+          warwindEmptyState: { message: "No domain signals yet" }
         }
       }
     });
@@ -372,201 +235,61 @@ const WarWindCharts = (() => {
 
   function renderSeverity(threats = []) {
     const canvas = document.getElementById("severityChart");
-    if (!canvas) {
-      return;
-    }
-    if (!hasChart()) {
-      renderFallbackSeverity(canvas, threats);
-      return;
-    }
-    const counts = ["CRITICAL", "HIGH", "MEDIUM", "LOW"].map((level) =>
-      threats.filter((threat) => threat.severity === level).length
-    );
-    if (severityChart) {
-      severityChart.destroy();
-    }
+    if (!canvas || !hasChart()) return;
+    if (severityChart) severityChart.destroy();
+
+    const levels = ["CRITICAL", "HIGH", "MEDIUM", "LOW"];
+    const counts = levels.map((lvl) => threats.filter((t) => t.severity === lvl).length);
+    const palette = ["#f43f5e", "#f59e0b", "#38bdf8", "#10b981"];
+
     severityChart = new Chart(canvas.getContext("2d"), {
       type: "bar",
       data: {
         labels: ["Critical", "High", "Medium", "Low"],
         datasets: [{
-          label: "Live threats",
+          label: "Active threats",
           data: counts,
-          backgroundColor: ["#ff3158", "#ffc45c", "#2676ff", "#58eaa4"],
-          borderColor: "rgba(255,255,255,0.16)",
-          borderWidth: 1,
-          borderRadius: 7,
-          maxBarThickness: 54
+          backgroundColor: palette.map((c) => rgba(c, 0.78)),
+          hoverBackgroundColor: palette,
+          borderColor: palette,
+          borderWidth: 1.5,
+          borderRadius: 8,
+          borderSkipped: false,
+          maxBarThickness: 46
         }]
       },
-      plugins: chartDataPlugin(),
-      options: chartOptions({
-        emptyMessage: "No severity data yet",
-        yTitle: "Threat count",
-        xTitle: "Severity",
-        suggestedMax: Math.max(4, ...counts) + 1
-      })
-    });
-  }
-
-  function lineDataset(label, data, color, ctx) {
-    return {
-      label,
-      data: data.map(safeNumber),
-      borderColor: color,
-      backgroundColor: lineGradient(ctx, color),
-      pointBackgroundColor: color,
-      pointBorderColor: "#ffffff",
-      pointBorderWidth: 2,
-      pointRadius: 4,
-      pointHoverRadius: 7,
-      borderWidth: 3,
-      tension: 0.32,
-      fill: true
-    };
-  }
-
-  function legendOptions(position = "top") {
-    return {
-      position,
-      labels: {
-        color: chartMutedColor(),
-        usePointStyle: true,
-        boxWidth: 9,
-        boxHeight: 9,
-        padding: 16,
-        font: {
-          size: 12,
-          weight: "700"
-        }
-      }
-    };
-  }
-
-  function tooltipOptions() {
-    return {
-      backgroundColor: "rgba(4, 18, 31, 0.96)",
-      borderColor: "rgba(83, 226, 255, 0.42)",
-      borderWidth: 1,
-      titleColor: "#ffffff",
-      bodyColor: "#d9eefc",
-      displayColors: true,
-      padding: 11,
-      callbacks: {
-        label(context) {
-          const parsed = context.parsed;
-          const value = typeof parsed === "number"
-            ? parsed
-            : Number.isFinite(parsed?.y)
-              ? parsed.y
-              : parsed?.x;
-          const label = context.dataset.label || context.label || "Value";
-          return `${label}: ${formatNumber(value)}`;
-        }
-      }
-    };
-  }
-
-  function integerTick(value) {
-    const numericValue = safeNumber(value);
-    return Number.isInteger(numericValue) ? numericValue.toLocaleString() : "";
-  }
-
-  function scaleTitle(text) {
-    return {
-      display: Boolean(text),
-      text,
-      color: chartMutedColor(),
-      font: {
-        size: 12,
-        weight: "700"
-      }
-    };
-  }
-
-  function chartOptions(settings = {}) {
-    const isHorizontal = settings.indexAxis === "y";
-    const valueAxis = isHorizontal ? "x" : "y";
-    const categoryAxis = isHorizontal ? "y" : "x";
-    const gridColor = chartGridColor();
-    const mutedColor = chartMutedColor();
-    const commonTicks = {
-      color: mutedColor,
-      font: {
-        size: settings.countryAxis ? 11 : 12,
-        weight: "600"
-      }
-    };
-    const xTicks = {
-      ...commonTicks,
-      autoSkip: categoryAxis === "x" ? false : true,
-      maxRotation: 0,
-      minRotation: 0
-    };
-    const yTicks = {
-      ...commonTicks,
-      autoSkip: settings.countryAxis ? false : true
-    };
-
-    if (valueAxis === "x") {
-      xTicks.precision = 0;
-      xTicks.callback = integerTick;
-    }
-    if (valueAxis === "y") {
-      yTicks.precision = 0;
-      yTicks.callback = integerTick;
-    }
-
-    return {
-      responsive: true,
-      maintainAspectRatio: false,
-      devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
-      resizeDelay: 80,
-      indexAxis: settings.indexAxis || "x",
-      interaction: {
-        intersect: false,
-        mode: isHorizontal ? "nearest" : "index"
-      },
-      layout: {
-        padding: {
-          top: 4,
-          right: 12,
-          bottom: 4,
-          left: 4
-        }
-      },
-      plugins: {
-        legend: legendOptions(),
-        tooltip: tooltipOptions(),
-        warwindEmptyState: { message: settings.emptyMessage || "No chart data yet" }
-      },
-      scales: {
-        x: {
-          grid: {
-            color: valueAxis === "x" ? gridColor : "rgba(255,255,255,0.04)",
-            drawBorder: false
-          },
-          border: { color: "rgba(255,255,255,0.12)" },
-          stacked: Boolean(settings.stacked),
-          beginAtZero: valueAxis === "x",
-          suggestedMax: valueAxis === "x" ? settings.suggestedMax : undefined,
-          title: scaleTitle(settings.xTitle),
-          ticks: xTicks
+      plugins: [emptyStatePlugin],
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+        interaction: { intersect: false, mode: "index" },
+        plugins: {
+          legend: { display: false },
+          tooltip: tooltipConfig(),
+          warwindEmptyState: { message: "No severity distribution yet" }
         },
-        y: {
-          grid: {
-            color: valueAxis === "y" ? gridColor : "rgba(255,255,255,0.04)",
-            drawBorder: false
+        scales: {
+          x: {
+            grid: { display: false },
+            border: { color: chartGridColor() },
+            ticks: { color: chartMutedColor(), font: { size: 11, weight: "600" } }
           },
-          border: { color: "rgba(255,255,255,0.12)" },
-          beginAtZero: valueAxis === "y",
-          stacked: Boolean(settings.stacked),
-          suggestedMax: valueAxis === "y" ? settings.suggestedMax : undefined,
-          title: scaleTitle(settings.yTitle),
-          ticks: yTicks
+          y: {
+            beginAtZero: true,
+            suggestedMax: Math.max(4, ...counts) + 1,
+            border: { display: false },
+            grid: { color: chartGridColor(), tickLength: 0 },
+            ticks: {
+              color: chartMutedColor(),
+              precision: 0,
+              font: { size: 11, weight: "600" },
+              callback: (v) => (Number.isInteger(Number(v)) ? formatNumber(v) : "")
+            }
+          }
         }
       }
-    };
+    });
   }
 
   return { renderTimeline, renderDomain, renderSeverity };

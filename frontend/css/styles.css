@@ -1,18 +1,18 @@
 :root {
-  --bg: #092238;
-  --bg-deep: #041629;
-  --bg-soft: #0f2f4a;
-  --panel: rgba(14, 43, 68, 0.84);
-  --panel-strong: rgba(18, 55, 85, 0.97);
-  --line: rgba(154, 221, 255, 0.26);
-  --text: #f4fbff;
-  --muted: #bdd4e6;
-  --cyan: #53e2ff;
-  --red: #ff647f;
-  --amber: #ffc45c;
-  --green: #58eaa4;
-  --violet: #b8a0ff;
-  --shadow: 0 20px 58px rgba(1, 10, 20, 0.46);
+  --bg: #0b111c;
+  --bg-deep: #070b12;
+  --bg-soft: #111a2b;
+  --panel: rgba(15, 23, 38, 0.88);
+  --panel-strong: rgba(17, 26, 43, 0.98);
+  --line: rgba(148, 163, 184, 0.16);
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --cyan: #38bdf8;
+  --red: #f43f5e;
+  --amber: #f59e0b;
+  --green: #10b981;
+  --violet: #a855f7;
+  --shadow: 0 18px 48px rgba(2, 6, 14, 0.52);
 }
 
 * {
@@ -21,6 +21,7 @@
 
 html {
   scroll-behavior: smooth;
+  font-size: 15px;
 }
 
 body {
@@ -28,34 +29,39 @@ body {
   min-height: 100vh;
   color: var(--text);
   background:
-    linear-gradient(135deg, #0e3452 0%, #0a2b46 44%, #071f35 100%);
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  letter-spacing: 0;
+    radial-gradient(circle at 12% 0%, rgba(56, 189, 248, 0.08), transparent 42%),
+    radial-gradient(circle at 88% 100%, rgba(168, 85, 247, 0.06), transparent 40%),
+    linear-gradient(160deg, #090e17 0%, #0b111c 55%, #070b12 100%);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  letter-spacing: -0.005em;
   overflow-x: hidden;
 }
 
 body[data-theme="black"] {
-  --bg: #060a10;
-  --bg-deep: #03060b;
-  --bg-soft: #111925;
-  --panel: rgba(10, 15, 23, 0.88);
-  --panel-strong: rgba(14, 20, 30, 0.98);
-  --line: rgba(154, 221, 255, 0.18);
-  --muted: #a9bdcc;
-  background: linear-gradient(135deg, #060a10 0%, #0c1420 48%, #02050a 100%);
+  --bg: #07090e;
+  --bg-deep: #030407;
+  --bg-soft: #10141d;
+  --panel: rgba(13, 16, 23, 0.92);
+  --panel-strong: rgba(16, 20, 29, 0.99);
+  --line: rgba(148, 163, 184, 0.14);
+  --muted: #9ca3af;
+  background: linear-gradient(160deg, #05070b 0%, #090c12 50%, #030407 100%);
 }
 
 body[data-theme="bright"] {
-  --bg: #eaf6ff;
-  --bg-deep: #d8edfb;
-  --bg-soft: #f5fbff;
-  --panel: rgba(245, 251, 255, 0.9);
-  --panel-strong: rgba(255, 255, 255, 0.96);
-  --line: rgba(34, 114, 160, 0.22);
-  --text: #102638;
-  --muted: #486779;
-  --shadow: 0 18px 42px rgba(42, 96, 132, 0.18);
-  background: linear-gradient(135deg, #dff3ff 0%, #eef9ff 52%, #d7edf9 100%);
+  --bg: #f1f5f9;
+  --bg-deep: #e2e8f0;
+  --bg-soft: #ffffff;
+  --panel: rgba(255, 255, 255, 0.94);
+  --panel-strong: rgba(255, 255, 255, 0.99);
+  --line: rgba(15, 23, 42, 0.12);
+  --text: #0f172a;
+  --muted: #475569;
+  --cyan: #0284c7;
+  --shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+  background: linear-gradient(160deg, #f8fafc 0%, #eef2f6 60%, #e2e8f0 100%);
 }
 
 body.urdu-mode {
@@ -521,12 +527,18 @@ h2 {
 .ghost-button,
 .icon-button,
 .profile-button {
-  min-height: 42px;
-  border: 1px solid rgba(83, 226, 255, 0.4);
-  border-radius: 8px;
+  min-height: 40px;
+  border: 1px solid rgba(56, 189, 248, 0.34);
+  border-radius: 9px;
   color: var(--text);
-  background: rgba(83, 226, 255, 0.12);
-  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+  background: rgba(56, 189, 248, 0.12);
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
 }
 
 .glow-button,
@@ -534,23 +546,38 @@ h2 {
 .ghost-button {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  padding: 0 16px;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 15px;
 }
 
 .glow-button {
-  box-shadow: 0 0 22px rgba(83, 226, 255, 0.16);
+  background: rgba(56, 189, 248, 0.16);
+  box-shadow: 0 4px 16px rgba(56, 189, 248, 0.14);
+}
+
+.glow-button:hover {
+  background: rgba(56, 189, 248, 0.24);
 }
 
 .danger-button {
-  border-color: rgba(255, 100, 127, 0.5);
-  background: rgba(255, 100, 127, 0.16);
-  box-shadow: 0 0 22px rgba(255, 100, 127, 0.14);
+  border-color: rgba(244, 63, 94, 0.46);
+  background: rgba(244, 63, 94, 0.14);
+  box-shadow: 0 4px 16px rgba(244, 63, 94, 0.12);
+}
+
+.danger-button:hover {
+  background: rgba(244, 63, 94, 0.22);
 }
 
 .ghost-button {
-  color: #e7f5ff;
-  background: rgba(255, 255, 255, 0.075);
+  color: var(--text);
+  border-color: var(--line);
+  background: rgba(148, 163, 184, 0.08);
+}
+
+.ghost-button:hover {
+  background: rgba(148, 163, 184, 0.15);
 }
 
 .glow-button:hover,
@@ -560,7 +587,15 @@ h2 {
 .profile-button:hover,
 .metric-card:hover {
   transform: translateY(-1px);
-  border-color: rgba(255, 255, 255, 0.62);
+  border-color: rgba(56, 189, 248, 0.55);
+}
+
+.glow-button:active,
+.danger-button:active,
+.ghost-button:active,
+.icon-button:active,
+.profile-button:active {
+  transform: translateY(0) scale(0.98);
 }
 
 .compact {
@@ -1621,4 +1656,64 @@ dialog::backdrop {
 .auth-form textarea:focus {
   border-color: var(--cyan);
   box-shadow: 0 0 0 2px rgba(83, 226, 255, 0.18);
+}
+
+/* --- Tactical Map Telemetry & Pulse Markers --- */
+.map-stats-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: rgba(15, 23, 42, 0.35);
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+.map-stats-bar strong {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  margin-right: 4px;
+}
+
+.hotspot-marker.is-critical::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 2px solid var(--marker-color, #f43f5e);
+  animation: warwindPulse 1.9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes warwindPulse {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+.warwind-popup-card .popup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.warwind-popup-card .popup-meta {
+  font-size: 0.78rem;
+  color: var(--cyan);
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.threat-card h3,
+.terminal-log,
+code {
+  font-family: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, monospace;
 }

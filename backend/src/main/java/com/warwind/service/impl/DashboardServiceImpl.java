@@ -1,6 +1,9 @@
 package com.warwind.service.impl;
 
+import com.warwind.domain.CybersecurityRecord;
+import com.warwind.domain.EconomicRecord;
 import com.warwind.domain.IntelligenceRecord;
+import com.warwind.domain.MilitaryIntelligenceRecord;
 import com.warwind.dto.dashboard.DashboardOverview;
 import com.warwind.dto.dashboard.HotspotDto;
 import com.warwind.dto.dashboard.TimelinePoint;
@@ -11,9 +14,7 @@ import com.warwind.repository.SimulationLogRepository;
 import com.warwind.service.DashboardService;
 import com.warwind.service.IntelligenceService;
 import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneOffset;
-import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Date;
@@ -21,15 +22,19 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.bson.Document;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.aggregation.Aggregation;
 import org.springframework.data.mongodb.core.aggregation.AggregationResults;
 import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Service;
 
 @Service
 public class DashboardServiceImpl implements DashboardService {
-    private static final DateTimeFormatter DAY_LABEL = DateTimeFormatter.ofPattern("MM-dd").withZone(ZoneOffset.UTC);
+    private static final int HOTSPOT_PER_DOMAIN_LIMIT = 85;
+    private static final int TIMELINE_BUCKETS = 6;
+    private static final int TIMELINE_BUCKET_HOURS = 12;
 
     private final MilitaryIntelligenceRepository militaryRepository;
     private final CybersecurityRepository cybersecurityRepository;
@@ -79,9 +84,16 @@ public class DashboardServiceImpl implements DashboardService {
 
     @Override
     public List<HotspotDto> hotspots() {
-        return latestRecords().stream()
+        List<IntelligenceRecord> spread = new ArrayList<>();
+        Query milQuery = new Query().with(Sort.by(Sort.Direction.DESC, "createdAt")).limit(HOTSPOT_PER_DOMAIN_LIMIT);
+        Query cybQuery = new Query().with(Sort.by(Sort.Direction.DESC, "createdAt")).limit(HOTSPOT_PER_DOMAIN_LIMIT);
+        Query ecoQuery = new Query().with(Sort.by(Sort.Direction.DESC, "createdAt")).limit(HOTSPOT_PER_DOMAIN_LIMIT);
+        spread.addAll(mongoTemplate.find(milQuery, MilitaryIntelligenceRecord.class));
+        spread.addAll(mongoTemplate.find(cybQuery, CybersecurityRecord.class));
+        spread.addAll(mongoTemplate.find(ecoQuery, EconomicRecord.class));
+
+        return spread.stream()
                 .sorted(Comparator.comparingDouble(IntelligenceRecord::getRiskScore).reversed())
-                .limit(60)
                 .map(record -> new HotspotDto(record.getEventCode(), record.getDomain().name(),
                         record.getCountry() + " " + record.getDomain().name(), record.getRegion(), record.getCountry(),
                         record.getLatitude(), record.getLongitude(), round(record.getRiskScore()),
@@ -91,16 +103,16 @@ public class DashboardServiceImpl implements DashboardService {
 
     @Override
     public List<TimelinePoint> timeline() {
-        LocalDate today = LocalDate.now(ZoneOffset.UTC);
-        List<TimelinePoint> points = new ArrayList<>(6);
-        for (int offset = 5; offset >= 0; offset--) {
-            LocalDate day = today.minusDays(offset);
-            Instant start = day.atStartOfDay(ZoneOffset.UTC).toInstant();
-            Instant end = day.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant();
+        Instant now = Instant.now();
+        List<TimelinePoint> points = new ArrayList<>(TIMELINE_BUCKETS);
+        for (int i = TIMELINE_BUCKETS - 1; i >= 0; i--) {
+            Instant start = now.minus((long) (i + 1) * TIMELINE_BUCKET_HOURS, ChronoUnit.HOURS);
+            Instant end = now.minus((long) i * TIMELINE_BUCKET_HOURS, ChronoUnit.HOURS);
+            String label = i == 0 ? "Now" : "-" + (i * TIMELINE_BUCKET_HOURS) + "h";
             int mil = countInRange("military_intelligence", start, end);
             int cyb = countInRange("cybersecurity_intelligence", start, end);
             int eco = countInRange("economic_intelligence", start, end);
-            points.add(new TimelinePoint(DAY_LABEL.format(start), mil, cyb, eco));
+            points.add(new TimelinePoint(label, mil, cyb, eco));
         }
         return points;
     }

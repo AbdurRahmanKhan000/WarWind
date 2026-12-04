@@ -1,7 +1,6 @@
 package com.warwind.domain;
 
 import java.time.Instant;
-import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.LastModifiedDate;
 
@@ -9,11 +8,10 @@ public abstract class BaseEntity {
     @Id
     private String id;
 
-    @CreatedDate
-    private Instant createdAt;
+    private Instant createdAt = Instant.now();
 
     @LastModifiedDate
-    private Instant updatedAt;
+    private Instant updatedAt = Instant.now();
 
     public String getId() {
         return id;

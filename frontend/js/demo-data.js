@@ -9,17 +9,24 @@ const WarWindDemoData = (() => {
     ["South America", "Argentina", -34.60, -58.38],
     ["South America", "Chile", -33.45, -70.66],
     ["South America", "Colombia", 4.71, -74.07],
+    ["South America", "Peru", -12.05, -77.04],
     ["Western Europe", "United Kingdom", 51.51, -0.13],
     ["Western Europe", "France", 48.86, 2.35],
     ["Central Europe", "Germany", 52.52, 13.41],
+    ["Southern Europe", "Spain", 40.42, -3.70],
+    ["Mediterranean", "Italy", 41.90, 12.50],
+    ["Northern Europe", "Sweden", 59.33, 18.07],
+    ["Arctic Route", "Norway", 59.91, 10.75],
     ["Eastern Europe", "Poland", 52.23, 21.01],
     ["Eastern Europe", "Ukraine", 50.45, 30.52],
     ["Baltic Corridor", "Lithuania", 54.69, 25.28],
-    ["Arctic Route", "Norway", 59.91, 10.75],
-    ["Mediterranean", "Italy", 41.90, 12.50],
     ["Black Sea", "Turkey", 39.93, 32.86],
+    ["North Africa", "Morocco", 34.02, -6.83],
     ["North Africa", "Egypt", 30.04, 31.24],
     ["West Africa", "Nigeria", 9.08, 7.40],
+    ["West Africa", "Ghana", 5.56, -0.20],
+    ["Central Africa", "Angola", -8.84, 13.23],
+    ["Horn of Africa", "Ethiopia", 8.98, 38.76],
     ["Horn of Africa", "Djibouti", 11.57, 43.15],
     ["East Africa", "Kenya", -1.29, 36.82],
     ["Southern Africa", "South Africa", -25.75, 28.23],
@@ -29,14 +36,22 @@ const WarWindDemoData = (() => {
     ["Levant", "Israel", 31.77, 35.21],
     ["South Asia", "Pakistan", 33.68, 73.05],
     ["South Asia", "India", 28.61, 77.21],
+    ["South Asia", "Bangladesh", 23.81, 90.41],
+    ["Indian Ocean", "Sri Lanka", 6.93, 79.86],
     ["Central Asia", "Kazakhstan", 51.16, 71.47],
+    ["Central Asia", "Uzbekistan", 41.31, 69.24],
     ["East Asia", "China", 39.90, 116.41],
     ["South China Sea", "Taiwan", 25.03, 121.56],
     ["East Asia", "Japan", 35.68, 139.76],
     ["East Asia", "South Korea", 37.57, 126.98],
     ["South China Sea", "Philippines", 14.60, 120.98],
+    ["Southeast Asia", "Vietnam", 21.03, 105.85],
+    ["Southeast Asia", "Thailand", 13.76, 100.50],
     ["Southeast Asia", "Singapore", 1.35, 103.82],
-    ["Oceania", "Australia", -35.28, 149.13]
+    ["Southeast Asia", "Indonesia", -6.21, 106.85],
+    ["Oceania", "Australia", -35.28, 149.13],
+    ["Oceania", "New Zealand", -41.29, 174.78],
+    ["Pacific Islands", "Papua New Guinea", -9.44, 147.18]
   ];
 
   const demoMilitary = [];
@@ -56,12 +71,12 @@ const WarWindDemoData = (() => {
     domainCounts: { military: 0, cyber: 0, economic: 0 }
   };
   const demoTimeline = [
-    { label: "T-5", military: 12, cyber: 9, economic: 7 },
-    { label: "T-4", military: 18, cyber: 13, economic: 10 },
-    { label: "T-3", military: 24, cyber: 19, economic: 15 },
-    { label: "T-2", military: 32, cyber: 25, economic: 21 },
-    { label: "T-1", military: 38, cyber: 31, economic: 27 },
-    { label: "T-0", military: 46, cyber: 35, economic: 30 }
+    { label: "-60h", military: 14, cyber: 11, economic: 9 },
+    { label: "-48h", military: 19, cyber: 15, economic: 12 },
+    { label: "-36h", military: 23, cyber: 18, economic: 15 },
+    { label: "-24h", military: 28, cyber: 22, economic: 19 },
+    { label: "-12h", military: 34, cyber: 27, economic: 22 },
+    { label: "Now", military: 41, cyber: 31, economic: 25 }
   ];
   const demoBriefing = { title: "WarWind Briefing", briefing: "", alerts: [], generatedAt: new Date().toISOString() };
 
@@ -82,7 +97,7 @@ const WarWindDemoData = (() => {
       confidence: riskScore > 80 ? 0.91 : riskScore > 60 ? 0.79 : 0.64,
       summary,
       tags: [domain.toLowerCase(), severity.toLowerCase(), "demo-fallback"],
-      createdAt: new Date(Date.now() - Math.random() * 1000 * 60 * 60 * 24).toISOString(),
+      createdAt: new Date(Date.now() - Math.random() * 1000 * 60 * 60 * 72).toISOString(),
       ...details
     };
   }
@@ -106,54 +121,62 @@ const WarWindDemoData = (() => {
     return rows.slice(0, count);
   }
 
-  function fallbackThreat(index, domain, location) {
+  function jitter(value) {
+    return Number((value + (Math.random() - 0.5) * 2.2).toFixed(4));
+  }
+
+  function fallbackThreat(index, domain, location, runTag) {
     const [region, country, latitude, longitude] = location;
     const severity = randomItem(["CRITICAL", "HIGH", "HIGH", "MEDIUM", "MEDIUM", "LOW"]);
     const riskScore = riskForSeverity(severity);
     const prefix = { MILITARY: "MIL", CYBER: "CYB", ECONOMIC: "ECO" }[domain];
-    const code = `${prefix}-DEMO-${String(index).padStart(4, "0")}`;
+    const code = `${prefix}-${runTag}-${String(index).padStart(4, "0")}`;
 
     if (domain === "MILITARY") {
-      const unitType = randomItem(["armored brigade", "air defense battery", "naval patrol group", "drone squadron", "logistics convoy"]);
-      const movementType = randomItem(["forward deployment", "border reinforcement", "rapid mobilization", "exercise surge"]);
-      return threat(code, domain, severity, riskScore, region, country, latitude, longitude,
-        `${unitType} reports ${movementType} near a strategic corridor in ${country}.`, {
+      const unitType = randomItem(["3rd Mechanized Brigade", "Maritime Task Group", "SAM Air-Defense Battery", "ISR Drone Squadron", "Electronic Warfare Detachment"]);
+      const movementType = randomItem(["forward railhead deployment", "border sector reinforcement", "maritime corridor patrol", "airspace ADIZ probing", "GPS/RF jamming sweep"]);
+      const equipmentSignature = randomItem(["tracked armor & counter-battery radar", "guided-missile frigates", "long-range SAM launchers", "tactical UAVs & SATCOM relays"]);
+      return threat(code, domain, severity, riskScore, region, country, jitter(latitude), jitter(longitude),
+        `Satellite imagery confirms ${unitType} executing ${movementType} in ${region} (${country}); signature: ${equipmentSignature}.`, {
           unitType,
           movementType,
-          forceSize: Math.floor(600 + Math.random() * 7400),
-          posture: randomItem(["monitoring", "escalating", "defensive", "probing"]),
-          equipmentSignature: randomItem(["tracked armor and mobile radar", "SAM launchers", "amphibious assets", "drone overwatch"])
+          forceSize: Math.floor(600 + Math.random() * 8400),
+          posture: randomItem(["monitoring", "escalating", "defensive", "probing", "mobilizing"]),
+          equipmentSignature
         });
     }
     if (domain === "CYBER") {
-      const attackVector = randomItem(["phishing", "credential stuffing", "ransomware staging", "supply-chain intrusion", "DDoS swarm"]);
-      const targetSector = randomItem(["energy", "finance", "telecom", "defense logistics", "transport"]);
-      return threat(code, domain, severity, riskScore, region, country, latitude, longitude,
-        `Cyber campaign using ${attackVector} pressure against ${targetSector} in ${country}.`, {
+      const attackVector = randomItem(["zero-day VPN exploitation", "ICS/SCADA Modbus probing", "BGP route hijacking", "spear-phishing campaign", "supply-chain poisoning", "ransomware pre-staging"]);
+      const targetSector = randomItem(["power grid & energy", "central banking", "5G telecom backbone", "defense logistics", "maritime port authority"]);
+      const actor = randomItem(["APT-41 / Brass Typhoon", "Sandworm-linked cluster", "UNC-3944 intrusion group", "Volt-aligned proxy cell"]);
+      const blocked = index % 3 === 0;
+      return threat(code, domain, severity, riskScore, region, country, jitter(latitude), jitter(longitude),
+        `SOC telemetry flagged ${attackVector} by ${actor} against ${targetSector} in ${country} (${blocked ? "partially contained" : "uncontained"}).`, {
           attackVector,
-          actor: randomItem(["state-aligned intrusion set", "criminal affiliate", "hacktivist cell", "regional cyber proxy"]),
+          actor,
           targetSector,
-          indicators: [`198.51.100.${10 + (index % 200)}`, `demo-${index}.warwind.local`],
-          blocked: index % 3 === 0,
-          dataSensitivity: Math.round((35 + Math.random() * 65) * 10) / 10
+          indicators: [`198.51.100.${10 + (index % 230)}`, `c2-${runTag.toLowerCase()}-${index}.telemetry-sync.net`],
+          blocked,
+          dataSensitivity: Math.round((38 + Math.random() * 62) * 10) / 10
         });
     }
-    const indicator = randomItem(["currency pressure", "energy shock", "shipping disruption", "insurance spike", "export restriction"]);
-    const market = randomItem(["energy", "grain", "semiconductors", "shipping", "finance"]);
-    return threat(code, domain, severity, riskScore, region, country, latitude, longitude,
-      `${indicator} creates elevated strategic exposure in ${market} for ${country}.`, {
+    const indicator = randomItem(["sovereign FX reserve stress", "maritime war-risk insurance spike", "LNG tanker rerouting", "semiconductor export curb", "grain corridor tariff shock"]);
+    const market = randomItem(["energy & LNG", "grain & agri-futures", "semiconductors", "maritime shipping", "sovereign FX"]);
+    return threat(code, domain, severity, riskScore, region, country, jitter(latitude), jitter(longitude),
+      `Macro risk alert: ${indicator} impacting ${market} supply chains in ${country} (${region}).`, {
         indicator,
         market,
-        inflationDelta: Math.round((-1.5 + Math.random() * 8) * 10) / 10,
-        currencyPressure: Math.round((20 + Math.random() * 75) * 10) / 10,
-        supplyChainStress: Math.round((25 + Math.random() * 70) * 10) / 10
+        inflationDelta: Math.round((-1.2 + Math.random() * 8.5) * 10) / 10,
+        currencyPressure: Math.round((22 + Math.random() * 75) * 10) / 10,
+        supplyChainStress: Math.round((28 + Math.random() * 70) * 10) / 10
       });
   }
 
-  function refreshDemoFallback(militaryCount = 24, cyberCount = 16, economicCount = 12, logs = 8) {
-    const nextMil = shuffledLocations(Math.min(30, militaryCount)).map((loc, i) => fallbackThreat(i + 1, "MILITARY", loc));
-    const nextCyb = shuffledLocations(Math.min(25, cyberCount)).map((loc, i) => fallbackThreat(i + 1, "CYBER", loc));
-    const nextEco = shuffledLocations(Math.min(20, economicCount)).map((loc, i) => fallbackThreat(i + 1, "ECONOMIC", loc));
+  function refreshDemoFallback(militaryCount = 48, cyberCount = 36, economicCount = 28, logs = 8) {
+    const runTag = Date.now().toString(36).slice(-4).toUpperCase();
+    const nextMil = shuffledLocations(Math.min(52, militaryCount)).map((loc, i) => fallbackThreat(i + 1, "MILITARY", loc, runTag));
+    const nextCyb = shuffledLocations(Math.min(44, cyberCount)).map((loc, i) => fallbackThreat(i + 1, "CYBER", loc, runTag));
+    const nextEco = shuffledLocations(Math.min(36, economicCount)).map((loc, i) => fallbackThreat(i + 1, "ECONOMIC", loc, runTag));
 
     demoMilitary.splice(0, demoMilitary.length, ...nextMil);
     demoCyber.splice(0, demoCyber.length, ...nextCyb);
@@ -176,6 +199,7 @@ const WarWindDemoData = (() => {
 
     demoHotspots.splice(0, demoHotspots.length, ...allDemoThreats.map((item) => ({
       code: item.eventCode,
+      eventCode: item.eventCode,
       domain: item.domain,
       label: `${item.country} ${item.domain}`,
       region: item.region,
